@@ -133,7 +133,7 @@ Provider module                                                       payment-ba
 
 ### S4 — Wiring, documentation, gate
 - `services.yaml`: the service, the validator, the keys, the factory, the writer, the private handler instance.
-  `tests/Integration/Container` proves the container compiles and the handler instance has no tag.
+  `FreeTextWiringTest` (unit, reads `services.yaml`) proves the handler instance is the existing class with no tag and no autoconfiguration; the existing `ContainerBootTest` resolves the public service in the shop container.
 - `docs/payment-component-integration-guide.md`: section "An order from one free-text line" with a provider example.
 - `CHANGELOG.md`. Report in `reports/`. `status.md`.
 
