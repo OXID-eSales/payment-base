@@ -27,6 +27,26 @@ extension and its two overrides are payment-base's own, through `metadata.php` `
 | F3 | `ContractTerminationService::cancel()` is allowed from `committed` (the contract state machine only refuses terminal states). A consumer must call it before the commit. The documentation says so; the code does not enforce it. |
 | F4 | `OXID` integration tests take about 2 seconds each when they rebuild the container (the test base deletes the container cache file at every test); the 28 new ones add about 90 seconds to the integration suite. |
 
+## CI failures of 0d463a5 and their corrections
+
+The local dev shop is an Enterprise Edition mall with provider modules. CI is a Community Edition shop with one shop and
+with payment-base alone. Two tests held assumptions that are true only on the dev shop. The third report was not a failure.
+
+| # | Report in CI | Cause | Correction |
+|---|---|---|---|
+| C1 | Secret scan: `generic-api-key` in `docs/free-text-order.md` line 39 | The usage example had a made-up literal as `idempotencyKey`. The literal has the shape of a key. It is not a credential. | The example now takes the key from `$chargeKey`, with a comment. No allowlist entry for the working tree. The history scan finds the same line in commit `6d41a54` (the commit is pushed, so the history stays). The repository convention is a fingerprint in `.gitleaksignore` (see `d691468`, `cb5d20d`). One line was added there. The scan is not narrowed. |
+| C2 | `testOpen_InAnotherShopOfTheMall_...`: `DatabaseException: Unable to load shop config values from database` | The test sets the active shop to 2. Only a mall has shop 2. | The test skips with a reason when `oxshops` or `oxconfig` has no row for shop 2. The repository had no helper or group for edition-bound tests. Other tests use `markTestSkipped` inside the test, so this does the same. |
+| C3 | `testOpen_ThenProviderConfirms_...`: `{"outcome":"pending","orderId":null,"reason":null}` | `ContractCommitService::commit()` dispatches `PaymentAuthorizedEvent`. The handlers of the commit chain (`PaymentAuthorizedEventHandler`, `ContractCommitmentHandler`) live in payment-base, but each provider module tags them in its own `services.yaml`. A shop without a provider module has a dispatcher with no listener, and the chain ends with `pending`. This is the designed split, not a defect of the seam. The dev shop has three provider modules, so the test passed there. | `tests/Integration/Support/ProviderCommitChain` puts the two handlers on the dispatcher of the running container, wired as the providers wire them. The test calls it first. On a shop with the chain, the handlers run twice. The second run finds the contract committed and does nothing. The assertion is unchanged. |
+| C4 | `DoctrineContractRepositoryTest::testTransactionRollback` | This is not a failure. PHPUnit lists it under "skipped" (`--display-skipped`). It is skipped on `b-7.4.x` with the same message (CI run 45837514880: "Tests: 360 ... Skipped: 1"). The two real failures (C2, C3) set the exit code 2. The test is not changed. | None. |
+
+Proof. C3: with the listeners of the provider modules removed by reflection and no `ProviderCommitChain`, the local run
+gives the exact CI message (`pending`). With `ProviderCommitChain`, it passes. C2: the skip branch ran locally with a
+shop id that does not exist (`Skipped: 1`, with the reason). Only CI can show that a real Community Edition shop gives
+the same result for C2 and C3. No local Community Edition shop exists.
+
+Other tests of the new classes do not need a mall or a provider module. They create their own customer and payment
+method, and they passed in CI.
+
 ## Decisions I took inside the brief (names, numbers)
 
 - VAT rate in **basis points**, 0 to 5000; amount in **integer minor units**, 1 to 10^12; text 255 characters (the width of `OXTITLE`).
@@ -48,7 +68,8 @@ observed red, because test and code were written in one step: `FreeTextOrderRequ
 
 - Container id and signature: `FreeTextOrderServiceInterface::open(FreeTextOrderRequest): FreeTextOrderResult`.
 - After `open()`: `$contract->setProvider('paypal', $payPalOrderId)`, save, then the settler / `ContractCommitService`
-  (the settle test in `FreeTextOrderIntegrationTest` shows the call with a provider name).
+  (the settle test in `FreeTextOrderIntegrationTest` shows the call with a provider name; a shop needs the provider module's
+  handlers for the commit chain, see C3).
 - A decline: `ContractTerminationServiceInterface::cancel($contract, 'provider_declined')`.
 - A replay (`replayed: true`): read the contract state before charging; the table is in `docs/free-text-order.md`.
 - paypal needs a twin branch that pins payment-base to `b-7.4.x-free-text-order-line` in its CI until this merges.

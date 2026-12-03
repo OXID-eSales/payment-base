@@ -30,6 +30,7 @@ use OxidEsales\PaymentBase\Service\Commit\ContractCommitServiceInterface;
 use OxidEsales\PaymentBase\Service\Commit\PaymentConfirmation;
 use OxidEsales\PaymentBase\Tests\Integration\Support\CheckoutFixture;
 use OxidEsales\PaymentBase\Tests\Integration\Support\FreshServiceContainer;
+use OxidEsales\PaymentBase\Tests\Integration\Support\ProviderCommitChain;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -258,6 +259,7 @@ final class FreeTextOrderIntegrationTest extends IntegrationTestCase
 
     public function testOpen_ThenProviderConfirms_CommitsTheContractAndMarksTheOrderPaid(): void
     {
+        ProviderCommitChain::register();
         $user = $this->customer('settle');
         $result = $this->open($user, 'key-settle');
         $contract = $result->contract;
@@ -375,6 +377,7 @@ final class FreeTextOrderIntegrationTest extends IntegrationTestCase
 
     public function testOpen_InAnotherShopOfTheMall_WritesThatShopsIdOnOrderAndContract(): void
     {
+        $this->skipUnlessTheShopHasASecondShop();
         $config = Registry::getConfig();
         $shopBefore = (int) $config->getShopId();
         $config->setShopId(2);
@@ -408,6 +411,22 @@ final class FreeTextOrderIntegrationTest extends IntegrationTestCase
             self::assertSame($before, $this->rowCounts());
         } finally {
             $config->setConfigParam('blMallUsers', $mallUsers);
+        }
+    }
+
+    /**
+     * Shop 2 exists in an Enterprise Edition mall only. The Community Edition (CI) has one shop, and loading the
+     * configuration of a shop that is not there fails with "Unable to load shop config values from database".
+     */
+    private function skipUnlessTheShopHasASecondShop(): void
+    {
+        $shopRows = (int) $this->doctrine->fetchOne('SELECT COUNT(*) FROM oxshops WHERE OXID = :shop', ['shop' => 2]);
+        $configRows = (int) $this->doctrine->fetchOne(
+            'SELECT COUNT(*) FROM oxconfig WHERE OXSHOPID = :shop',
+            ['shop' => 2]
+        );
+        if ($shopRows === 0 || $configRows === 0) {
+            self::markTestSkipped('The shop has no second shop (a mall is an Enterprise Edition feature).');
         }
     }
 
