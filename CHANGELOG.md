@@ -3,6 +3,31 @@
 All notable changes to this module are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions adhere to [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added (sprint 01 of 2026-12-03: an order from one free-text line)
+- **`Checkout\FreeText\FreeTextOrderServiceInterface::open(FreeTextOrderRequest): FreeTextOrderResult`: an order and its
+  payment contract from one free-text line, outside the checkout.** First consumer: paypal-payment's merchant-initiated
+  charge; later: subscription renewals. The request names the customer, the shop (it must be the active one), the payment
+  method, one line (text, gross in integer minor units, currency, VAT rate in basis points) and an idempotency key. The
+  order total is the typed gross to the cent; the order has no delivery or payment cost, no voucher, no catalog article and
+  touches no stock. The contract is a normal contract (`pending`, condition `payment_authorized`, order `NOT_FINISHED`),
+  settled by the code a checkout contract uses (`ContractCommitService`); the provider module sets its provider itself.
+  The same key for the same customer gives the same order and contract (`replayed`), the same key for other data is
+  refused; invalid input is a named `FreeTextOrderException` before anything is written. A failed payment ends with the
+  existing `ContractTerminationServiceInterface::cancel()`. No schema change (the keys live in `oe_payments_idempotency`).
+  Documentation: `docs/free-text-order.md`, README.
+- `Validation\CharacterClass::replaceUniversalReject()`: the one blocklist of the validation system as a cleaner.
+- `Adapter\FreeTextWritableOrderInterface` and `Order::writeFreeTextLine()` (the `Order` extension), the free-text twin of
+  `RewritableOrderInterface`.
+
+### Changed
+- `Order::cancelOrder()` of the `Order` extension stornos order lines that have no article id (free-text lines) before core
+  runs, so core never asks a catalog article that does not exist for stock. Orders made from a basket have no such line:
+  no change for them (regression test `FreeTextRegressionTest`).
+- `Order::getDelAddressInfo()` returns no address while a free-text line is written (core reads the delivery address from
+  the request or the session, which in a back-office or cron request belong to somebody else). Every other call goes to core.
+
 ## [v1.8.0-rc3 - 2026-11-24]
 
 ### Added (assistant, 2026-11-23)

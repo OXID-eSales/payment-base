@@ -10,17 +10,21 @@ declare(strict_types=1);
 namespace OxidEsales\PaymentBase\Tests\PhpStan\DeadCode;
 
 use ReflectionMethod;
+use ReflectionProperty;
 use ShipMonk\PHPStan\DeadCode\Provider\ReflectionBasedMemberUsageProvider;
 use ShipMonk\PHPStan\DeadCode\Provider\VirtualUsageData;
 
 /**
  * Entry points of the dead-code gate (sprint 17 DC-5) that are called by a framework, not by PHP code.
  *
- * Three callers are invisible to a static call graph:
+ * Four callers are invisible to a static call graph:
  * - GraphQLite builds the schema from attributes (`#[Field]`, `#[Query]`, `#[Mutation]`, ...);
  * - the shop calls the `events` of `metadata.php` by name;
  * - the shop's controller/model extend chain (`src/Eshop/`) and the admin controllers are called by
- *   templates and by `fnc=` request parameters.
+ *   templates and by `fnc=` request parameters;
+ * - a provider module in another repository calls the free-text order seam (sprint 01 of 2026-12-03): paypal's
+ *   merchant charge first, subscription renewals later. Its one entry point and the values it answers are named here
+ *   instead of baselined. Remove the entry when the detector, run with the consumers' `src/` added, sees the caller.
  */
 final class OxidEntryPointUsageProvider extends ReflectionBasedMemberUsageProvider
 {
@@ -29,6 +33,16 @@ final class OxidEntryPointUsageProvider extends ReflectionBasedMemberUsageProvid
     /** `events` of metadata.php: class => handler methods. */
     private const METADATA_EVENT_HANDLERS = [
         'OxidEsales\\PaymentBase\\Core\\Events\\ModuleLifecycle' => ['onActivate', 'onDeactivate'],
+    ];
+
+    /** What a provider module in another repository calls or reads: class => members (methods or properties). */
+    private const PROVIDER_MODULE_API = [
+        'OxidEsales\\PaymentBase\\Checkout\\FreeText\\FreeTextOrderServiceInterface' => ['open'],
+        'OxidEsales\\PaymentBase\\Checkout\\FreeText\\FreeTextOrderService' => ['open'],
+        'OxidEsales\\PaymentBase\\Checkout\\FreeText\\FreeTextOrderResult' => [
+            'contract', 'orderId', 'orderNumber', 'replayed',
+        ],
+        'OxidEsales\\PaymentBase\\Checkout\\FreeText\\FreeTextOrderException' => ['errorCode'],
     ];
 
     private const SHOP_EXTEND_CHAIN_MARKER = '\\Eshop\\';
@@ -42,7 +56,8 @@ final class OxidEntryPointUsageProvider extends ReflectionBasedMemberUsageProvid
 
         return $this->hasGraphQliteAttribute($method)
             || $this->isMetadataEventHandler($method)
-            || $this->isCalledByTemplatesOrRequests($method);
+            || $this->isCalledByTemplatesOrRequests($method)
+            || $this->isProviderModuleApi($method->getDeclaringClass()->getName(), $method->getName());
     }
 
     protected function shouldMarkMethodAsUsed(ReflectionMethod $method): ?VirtualUsageData
@@ -51,7 +66,23 @@ final class OxidEntryPointUsageProvider extends ReflectionBasedMemberUsageProvid
             return null;
         }
 
-        return VirtualUsageData::withNote('Called by GraphQLite, metadata.php events, a template or fnc=');
+        return VirtualUsageData::withNote(
+            'Called by GraphQLite, metadata.php events, a template, fnc= or a provider module'
+        );
+    }
+
+    protected function shouldMarkPropertyAsRead(ReflectionProperty $property): ?VirtualUsageData
+    {
+        if (!$this->isProviderModuleApi($property->getDeclaringClass()->getName(), $property->getName())) {
+            return null;
+        }
+
+        return VirtualUsageData::withNote('Read by a provider module that calls the free-text order seam');
+    }
+
+    private function isProviderModuleApi(string $className, string $member): bool
+    {
+        return in_array($member, self::PROVIDER_MODULE_API[$className] ?? [], true);
     }
 
     private function hasGraphQliteAttribute(ReflectionMethod $method): bool

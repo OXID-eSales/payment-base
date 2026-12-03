@@ -111,6 +111,10 @@ final class NoConcreteClassTypeHintRule implements Rule
         '#\\\\Admin\\\\ClassicMoneyActionAdapter$#',
         '#^OxidEsales\\\\GraphQL\\\\AdminApi\\\\Mfa\\\\Service\\\\MfaSettings$#',
 
+        // Sprint 01 (2026-12-03): the free-text order's final readonly values - what the merchant typed, in and out of
+        // the one entry point. Values, not behaviour: no second implementation can exist.
+        '#\\\\Checkout\\\\FreeText\\\\FreeTextOrder(Request|Line)$#',
+
         // Test classes
         '#Test$#',
         '#Mock#',

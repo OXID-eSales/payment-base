@@ -268,6 +268,7 @@ if (!class_exists(\OxidEsales\PaymentBase\Eshop\Application\Model\Order_parent::
         . '  public function cancelOrder() { self::$calls[] = "parent::cancelOrder"; } '
         . '  public function getId() { return "order-1"; } '
         . '  public function getShopId() { return 1; } '
+        . '  public function getOrderArticles($blExcludeCanceled = false) { return []; } '
         . '  protected function sendOrderByEmail($oUser = null, $oBasket = null, $oPayment = null) { self::$calls[] = "parent::sendOrderByEmail"; return self::ORDER_STATE_OK; } '
         . '}'
     );

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace OxidEsales\PaymentBase\Tests\Unit\PhpStan;
 
+use OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderService;
+use OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderServiceInterface;
 use OxidEsales\PaymentBase\Core\Events\ModuleLifecycle;
 use OxidEsales\PaymentBase\GraphQL\Admin\Controller\PaymentQueries;
 use OxidEsales\PaymentBase\Tests\PhpStan\DeadCode\OxidEntryPointUsageProvider;
@@ -54,5 +56,19 @@ final class OxidEntryPointUsageProviderTest extends TestCase
         $method = new ReflectionMethod(OxidEntryPointUsageProvider::class, 'hasGraphQliteAttribute');
 
         $this->assertFalse($this->provider->isEntryPoint($method));
+    }
+
+    public function testTheFreeTextOrderSeamIsCalledByProviderModulesOfOtherRepositories(): void
+    {
+        $interfaceMethod = new ReflectionMethod(FreeTextOrderServiceInterface::class, 'open');
+        $classMethod = new ReflectionMethod(FreeTextOrderService::class, 'open');
+
+        $this->assertTrue($this->provider->isEntryPoint($interfaceMethod));
+        $this->assertTrue($this->provider->isEntryPoint($classMethod));
+    }
+
+    public function testOtherMethodsOfTheFreeTextOrderServiceAreNotEntryPoints(): void
+    {
+        $this->assertFalse($this->provider->isEntryPoint(new ReflectionMethod(FreeTextOrderService::class, 'openNew')));
     }
 }

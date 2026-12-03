@@ -106,4 +106,31 @@ class CharacterClassTest extends TestCase
         $this->assertFalse(CharacterClass::matchesClass('a', 'SPACES'));
         $this->assertFalse(CharacterClass::matchesClass("\t", 'SPACES'));
     }
+
+    public function testReplaceUniversalRejectSwapsEveryBlockedCodePointForTheReplacement(): void
+    {
+        $value = "a\tb\n\u{200B}c\u{00AD}d\x7Fe\u{0085}f";
+
+        self::assertSame('a b  c d e f', CharacterClass::replaceUniversalReject($value, ' '));
+    }
+
+    public function testReplaceUniversalRejectLeavesCleanTextAndUnicodeLettersAlone(): void
+    {
+        self::assertSame('Süßwaren – 5 €', CharacterClass::replaceUniversalReject('Süßwaren – 5 €', ' '));
+    }
+
+    public function testReplaceUniversalRejectAgreesWithHasUniversalReject(): void
+    {
+        $cleaned = CharacterClass::replaceUniversalReject("x\ty\u{FEFF}z", '');
+
+        self::assertSame('xyz', $cleaned);
+        self::assertNull(CharacterClass::hasUniversalReject($cleaned));
+    }
+
+    public function testReplaceUniversalRejectRefusesInvalidUtf8InsteadOfReturningItUncleaned(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        CharacterClass::replaceUniversalReject("ab\xC3\x28cd", ' ');
+    }
 }
