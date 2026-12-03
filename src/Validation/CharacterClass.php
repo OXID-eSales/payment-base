@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace OxidEsales\PaymentBase\Validation;
 
+use InvalidArgumentException;
+
 /**
  * Static helpers for character-level classification.
  *
@@ -42,6 +44,22 @@ class CharacterClass
         }
 
         return $matches['bad'];
+    }
+
+    /**
+     * Swaps every code point of the universal blocklist for `$replacement`. For text that is cleaned instead of
+     * refused (an item text typed by a merchant); it uses the same pattern as {@see hasUniversalReject()}, so the
+     * two cannot disagree about what is blocked.
+     */
+    public static function replaceUniversalReject(string $value, string $replacement): string
+    {
+        $cleaned = preg_replace(self::UNIVERSAL_REJECT_PATTERN, $replacement, $value);
+        if (!is_string($cleaned)) {
+            // Invalid UTF-8: returning the input would hand back exactly what was to be cleaned.
+            throw new InvalidArgumentException('The value is not valid UTF-8');
+        }
+
+        return $cleaned;
     }
 
     /**

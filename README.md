@@ -271,6 +271,24 @@ and the provider's webhook ends the order. **The payment method is chosen by whi
 `placeOrder` is refused for these payments and names the mutation to use. Details, the shared result types, error codes
 and the CLI scripts of the three modules: [docs/graphql-headless-checkout.md](docs/graphql-headless-checkout.md).
 
+## Orders without a checkout (free-text line)
+
+A provider module can make an order with its payment contract from **one free-text line** for a known customer: a merchant
+charge of a saved account, a subscription renewal. No basket, no catalog article, no delivery or payment cost, no stock
+change; the order total is the typed gross amount to the cent.
+
+```php
+$opened = $container->get(FreeTextOrderServiceInterface::class)->open(new FreeTextOrderRequest(
+    userId: $customerId, shopId: 1, paymentId: 'oxidpaypal',
+    line: new FreeTextOrderLine('Consulting, December', grossMinor: 1999, currency: 'EUR', vatRateBasisPoints: 1900),
+    idempotencyKey: $key, channel: 'merchant_charge',
+));
+// $opened->contract is `pending` and has its order; the same key again gives the same order (`replayed`).
+// A failed payment ends with ContractTerminationServiceInterface::cancel($opened->contract, 'reason').
+```
+
+Details, the provider example, the errors and the limits: [`docs/free-text-order.md`](docs/free-text-order.md).
+
 ## Admin payment API
 
 With `oxid-admin-graphql` installed (optional), payment-base adds the payment of an order to the admin API: the rights

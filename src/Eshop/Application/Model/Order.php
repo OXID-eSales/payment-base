@@ -10,11 +10,16 @@ declare(strict_types=1);
 namespace OxidEsales\PaymentBase\Eshop\Application\Model;
 
 use OxidEsales\Eshop\Application\Model\Basket;
+use OxidEsales\Eshop\Application\Model\OrderArticle;
 use OxidEsales\Eshop\Application\Model\User;
 use OxidEsales\Eshop\Core\Email as ShopEmail;
+use OxidEsales\Eshop\Core\Field;
+use OxidEsales\Eshop\Core\Model\ListModel;
 use OxidEsales\Eshop\Core\Registry;
 use OxidEsales\EshopCommunity\Internal\Container\ContainerFactory;
+use OxidEsales\PaymentBase\Adapter\FreeTextWritableOrderInterface;
 use OxidEsales\PaymentBase\Adapter\RewritableOrderInterface;
+use OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderLine;
 use OxidEsales\PaymentBase\Logging\ThrowableSummaryInterface;
 use OxidEsales\PaymentBase\Mail\DeferredOrderMail;
 use OxidEsales\PaymentBase\Mail\DefersConfirmationMailInterface;
@@ -23,6 +28,7 @@ use OxidEsales\PaymentBase\Repository\ContractOrderMailStoreInterface;
 use OxidEsales\PaymentBase\Repository\VoucherReleaseInterface;
 use OxidEsales\PaymentBase\Service\VoucherReleaseSettingsInterface;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -53,9 +59,24 @@ use Throwable;
  *
  * @since 2026-09-03
  */
-class Order extends Order_parent implements DefersConfirmationMailInterface, RewritableOrderInterface
+class Order extends Order_parent implements
+    DefersConfirmationMailInterface,
+    RewritableOrderInterface,
+    FreeTextWritableOrderInterface
 {
+    private const STATUS_NOT_FINISHED = 'NOT_FINISHED';
+
+    private const FOLDER_NEW = 'ORDERFOLDER_NEW';
+
+    /** What a basket order carries on top of its lines and a free-text order does not. */
+    private const FREE_TEXT_ZERO_COLUMNS = [
+        'oxdelcost', 'oxpaycost', 'oxwrapcost', 'oxgiftcardcost', 'oxvoucherdiscount', 'oxdiscount',
+    ];
+
     private bool $confirmationMailDeferred = false;
+
+    /** True only while writeFreeTextLine() runs: see getDelAddressInfo(). */
+    private bool $writingFreeTextLine = false;
 
     /** @var list<DeferredOrderMail> */
     private array $deferredMails = [];
@@ -97,6 +118,54 @@ class Order extends Order_parent implements DefersConfirmationMailInterface, Rew
         $this->_oPaymentType = null;
 
         return $this->sendOrderByEmail($user, $basket, $this->getPaymentType());
+    }
+
+    /**
+     * Sprint 01 (2026-12-03) — an order from one free-text line, with no basket.
+     *
+     * Core's finalizeOrder() needs a basket line with a catalog article, and adds the delivery and payment costs of
+     * the basket. This writes what finalizeOrder() writes for a basket of one line, in the same order and with the
+     * same core methods (user, totals, payment row, folder, order number, order date), and nothing else: no costs,
+     * no voucher, no stock, no wish list, no mail. The order line has no article id.
+     *
+     * The order stays `NOT_FINISHED`; the contract's commit finishes it like any early order.
+     *
+     * @throws RuntimeException when core refuses a write or the currency is not the shop's
+     */
+    public function writeFreeTextLine(User $user, FreeTextOrderLine $line, string $paymentId): void
+    {
+        $this->writingFreeTextLine = true;
+        try {
+            $this->setId();
+            $this->assignUserInformation($user);
+            $this->assignFreeTextTotals($line);
+            $this->setPayment($paymentId);
+            $this->oxorder__oxfolder = new Field(self::FOLDER_NEW, Field::T_RAW);
+            $this->oxorder__oxtransstatus = new Field(self::STATUS_NOT_FINISHED, Field::T_RAW);
+            $this->setOrderArticleList($this->freeTextArticleList($line));
+            $this->saveFreeTextOrder();
+        } finally {
+            $this->writingFreeTextLine = false;
+        }
+    }
+
+    /**
+     * Core's signature, untyped, for the chain reason cancelOrder() gives.
+     *
+     * assignUserInformation() reads the delivery address from the request or the SESSION (`deladrid`). A free-text
+     * order is written outside the customer's session, in a back-office or cron request, so whatever address that
+     * session names belongs to somebody else. While a free-text line is written there is no such address; the
+     * shipping address is then the billing address (OrderShippingAddressCopier). Every other order is untouched.
+     *
+     * @return object|null the delivery address model of core, or null
+     */
+    public function getDelAddressInfo()
+    {
+        if ($this->writingFreeTextLine) {
+            return null;
+        }
+
+        return parent::getDelAddressInfo();
     }
 
     public function deferConfirmationMail(): void
@@ -159,6 +228,7 @@ class Order extends Order_parent implements DefersConfirmationMailInterface, Rew
      */
     public function cancelOrder()
     {
+        $this->stornoLinesWithoutArticle();
         parent::cancelOrder();
 
         // After, and only after: core restocks the articles only when its own
@@ -332,5 +402,87 @@ class Order extends Order_parent implements DefersConfirmationMailInterface, Rew
             ->get(VoucherReleaseSettingsInterface::class);
 
         return $settings;
+    }
+
+    /**
+     * A free-text line has no catalog article. Core's cancelOrder() calls cancelOrderArticle() on each line, which
+     * gives stock back to "its" article - for an id that is "": PHP warnings from an Article that never loaded.
+     * cancelOrderArticle() does nothing for a line that is stornoed already, so these lines are stornoed here, without
+     * stock (the line is not a "new order item"). Lines with an article are left to core.
+     */
+    private function stornoLinesWithoutArticle(): void
+    {
+        foreach ($this->getOrderArticles() as $orderArticle) {
+            $hasArticle = (string) $orderArticle->getFieldData('oxartid') !== '';
+            if ($hasArticle || (int) $orderArticle->getFieldData('oxstorno') === 1) {
+                continue;
+            }
+            $orderArticle->oxorderarticles__oxstorno = new Field(1);
+            $orderArticle->save();
+        }
+    }
+
+    private function assignFreeTextTotals(FreeTextOrderLine $line): void
+    {
+        $this->oxorder__oxisnettomode = new Field(0, Field::T_RAW);
+        $this->oxorder__oxtotalnetsum = new Field($line->netAmount(), Field::T_RAW);
+        $this->oxorder__oxtotalbrutsum = new Field($line->grossAmount(), Field::T_RAW);
+        $this->oxorder__oxtotalordersum = new Field($line->grossAmount(), Field::T_RAW);
+        $this->resetVats();
+        $this->oxorder__oxartvat1 = new Field($line->vatPercent(), Field::T_RAW);
+        $this->oxorder__oxartvatprice1 = new Field($line->vatAmount(), Field::T_RAW);
+        foreach (self::FREE_TEXT_ZERO_COLUMNS as $column) {
+            $this->{'oxorder__' . $column} = new Field(0, Field::T_RAW);
+        }
+        $this->assignFreeTextCurrency($line->currency);
+        $this->oxorder__oxlang = new Field($this->getOrderLanguage());
+    }
+
+    private function assignFreeTextCurrency(string $currencyName): void
+    {
+        $currency = Registry::getConfig()->getCurrencyObject($currencyName);
+        if (!is_object($currency)) {
+            throw new RuntimeException(sprintf('The shop has no currency %s', $currencyName));
+        }
+
+        $this->oxorder__oxcurrency = new Field($currency->name);
+        $this->oxorder__oxcurrate = new Field($currency->rate, Field::T_RAW);
+    }
+
+    /**
+     * The one order line. Written as a new row, but not as a "new order item": that flag is what makes
+     * OrderArticle::save() take stock and read the catalog article.
+     */
+    private function freeTextArticleList(FreeTextOrderLine $line): ListModel
+    {
+        /** @var OrderArticle $orderArticle */
+        $orderArticle = oxNew(OrderArticle::class);
+        $orderArticle->setId();
+        $orderArticle->oxorderarticles__oxorderid = new Field($this->getId());
+        $orderArticle->oxorderarticles__oxartid = new Field('', Field::T_RAW);
+        $orderArticle->oxorderarticles__oxartnum = new Field('', Field::T_RAW);
+        $orderArticle->oxorderarticles__oxtitle = new Field($line->text, Field::T_RAW);
+        $orderArticle->oxorderarticles__oxamount = new Field(1, Field::T_RAW);
+        $orderArticle->oxorderarticles__oxnetprice = new Field($line->netAmount(), Field::T_RAW);
+        $orderArticle->oxorderarticles__oxvatprice = new Field($line->vatAmount(), Field::T_RAW);
+        $orderArticle->oxorderarticles__oxbrutprice = new Field($line->grossAmount(), Field::T_RAW);
+        $orderArticle->oxorderarticles__oxvat = new Field($line->vatPercent(), Field::T_RAW);
+        $orderArticle->oxorderarticles__oxnprice = new Field($line->netAmount(), Field::T_RAW);
+        $orderArticle->oxorderarticles__oxbprice = new Field($line->grossAmount(), Field::T_RAW);
+        $orderArticle->oxorderarticles__oxordershopid = new Field(Registry::getConfig()->getShopId(), Field::T_RAW);
+
+        /** @var ListModel $articles */
+        $articles = oxNew(ListModel::class);
+        $articles->offsetSet($orderArticle->getId(), $orderArticle);
+
+        return $articles;
+    }
+
+    private function saveFreeTextOrder(): void
+    {
+        if (!$this->save() || !$this->setNumber()) {
+            throw new RuntimeException('Core refused to write the order');
+        }
+        $this->updateOrderDate();
     }
 }

@@ -38,7 +38,23 @@ if (!class_exists(\OxidEsales\Eshop\Application\Model\OrderArticle::class, false
         'namespace OxidEsales\\Eshop\\Application\\Model; '
         . 'class OrderArticle { '
         . '  public function cancelOrderArticle(): mixed { return null; } '
+        . '  public function setId($id = null): mixed { return null; } '
+        . '  public function save(): mixed { return true; } '
+        . '  public function delete($oxid = null): bool { return true; } '
+        . '  public function getFieldData(string $field): mixed { return null; } '
         // VR-21 F3 - what Stock\\OxidStockRestorationService reads and calls (core OrderArticle::storno() logic).
+        // Sprint 01 (2026-12-03) - the columns the free-text order line writes; declared for static analysis only.
+        . '  public mixed $oxorderarticles__oxorderid = null; '
+        . '  public mixed $oxorderarticles__oxartid = null; '
+        . '  public mixed $oxorderarticles__oxartnum = null; '
+        . '  public mixed $oxorderarticles__oxtitle = null; '
+        . '  public mixed $oxorderarticles__oxnetprice = null; '
+        . '  public mixed $oxorderarticles__oxvatprice = null; '
+        . '  public mixed $oxorderarticles__oxbrutprice = null; '
+        . '  public mixed $oxorderarticles__oxvat = null; '
+        . '  public mixed $oxorderarticles__oxnprice = null; '
+        . '  public mixed $oxorderarticles__oxbprice = null; '
+        . '  public mixed $oxorderarticles__oxordershopid = null; '
         . '  public \\OxidEsales\\Eshop\\Core\\Field $oxorderarticles__oxstorno;  '
         . '  public \\OxidEsales\\Eshop\\Core\\Field $oxorderarticles__oxamount;  '
         . '  public function getId(): ?string { return null; } '
@@ -191,6 +207,7 @@ if (!class_exists(\OxidEsales\Eshop\Core\Registry::class, false)) {
         . '  public function getCurrentShopUrl(): string { return ""; } '
         . '  public function getActiveShop(): ?object { return null; } '
         . '  public function getActShopCurrencyObject(): object|false { return false; } '
+        . '  public function getCurrencyObject(string $name): ?\\stdClass { return null; } '
         . '  public function getModuleVar(string $name, string $moduleId): mixed { return null; } '
         . '} '
         . 'class StubLanguage { '
@@ -421,6 +438,14 @@ if (!class_exists(\OxidEsales\PaymentBase\Eshop\Application\Controller\ThankYouC
     );
 }
 
+// Sprint 01 (2026-12-03) - core's list model, which holds the order lines an order writes.
+if (!class_exists(\OxidEsales\Eshop\Core\Model\ListModel::class, false)) {
+    eval(
+        'namespace OxidEsales\\Eshop\\Core\\Model; '
+        . 'class ListModel { public function offsetSet(mixed $key, mixed $value): void {} }'
+    );
+}
+
 // Sprint 09 (2026-09-03) — Order_parent, the OXID virtual class the order
 // extension extends. Stubbed here rather than suppressed with
 // @phpstan-ignore, so the parent calls and getId() stay type-checked.
@@ -442,15 +467,41 @@ if (!class_exists(\OxidEsales\PaymentBase\Eshop\Application\Model\Order_parent::
         . '  protected function sendOrderByEmail($oUser = null, $oBasket = null, $oPayment = null) { return 1; } '
         // OPC-175 — what rewriteFromBasket() uses of core's Order.
         . '  protected $_oPaymentType = null; '
-        . '  /** @return list<\\OxidEsales\\PaymentBase\\Eshop\\Application\\Model\\OrderArticleStub> */ '
+        . '  /** @return list<\\OxidEsales\\Eshop\\Application\\Model\\OrderArticle> */ '
         . '  public function getOrderArticles($blExcludeCanceled = false): array { return []; } '
         . '  public function finalizeOrder(\\OxidEsales\\Eshop\\Application\\Model\\Basket $oBasket, $oUser, $blRecalculatingOrder = false): int { return 1; } '
         . '  protected function markVouchers($oBasket, $oUser): void {} '
         . '  protected function setOrderStatus($sStatus): void {} '
         . '  protected function updateOrderDate(): void {} '
         . '  public function getPaymentType(): mixed { return null; } '
-        . '} '
-        . 'class OrderArticleStub { public function delete($oxid = null): bool { return true; } }'
+        // Sprint 01 (2026-12-03) - what writeFreeTextLine() and the cancel step use of core's Order (the columns are
+        // model fields at runtime; declared here for static analysis only, like the oxorder__* of the Order stub above).
+        . '  public mixed $oxorder__oxfolder = null; '
+        . '  public mixed $oxorder__oxtransstatus = null; '
+        . '  public mixed $oxorder__oxisnettomode = null; '
+        . '  public mixed $oxorder__oxtotalnetsum = null; '
+        . '  public mixed $oxorder__oxtotalbrutsum = null; '
+        . '  public mixed $oxorder__oxtotalordersum = null; '
+        . '  public mixed $oxorder__oxartvat1 = null; '
+        . '  public mixed $oxorder__oxartvatprice1 = null; '
+        . '  public mixed $oxorder__oxdelcost = null; '
+        . '  public mixed $oxorder__oxpaycost = null; '
+        . '  public mixed $oxorder__oxwrapcost = null; '
+        . '  public mixed $oxorder__oxgiftcardcost = null; '
+        . '  public mixed $oxorder__oxvoucherdiscount = null; '
+        . '  public mixed $oxorder__oxdiscount = null; '
+        . '  public mixed $oxorder__oxlang = null; '
+        . '  public mixed $oxorder__oxcurrency = null; '
+        . '  public mixed $oxorder__oxcurrate = null; '
+        . '  public function setId($sOxId = null): mixed { return null; } '
+        . '  protected function assignUserInformation($oUser): void {} '
+        . '  protected function setPayment($sPaymentid): mixed { return null; } '
+        . '  public function setOrderArticleList($oOrderArticleList): void {} '
+        . '  protected function resetVats(): void {} '
+        . '  public function getOrderLanguage(): int { return 0; } '
+        . '  protected function setNumber(): bool { return true; } '
+        . '  public function getDelAddressInfo() { return null; } '
+        . '}'
     );
 }
 

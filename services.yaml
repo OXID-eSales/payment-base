@@ -296,6 +296,80 @@ services:
       $scope: '@OxidEsales\PaymentBase\Checkout\Context\HeadlessCheckoutScopeInterface'
     public: true
 
+  # --------------------------------------------------------------
+  # Sprint 01 (2026-12-03) - an order and its contract from one free-text
+  # line, for a known customer, outside the checkout (a provider's merchant
+  # charge, a subscription renewal). Entry point: FreeTextOrderServiceInterface.
+  # --------------------------------------------------------------
+  OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderShopQueryInterface:
+    class: OxidEsales\PaymentBase\Adapter\OxidFreeTextOrderShopQuery
+    autowire: false
+    autoconfigure: false
+
+  OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderValidatorInterface:
+    class: OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderValidator
+    autowire: false
+    autoconfigure: false
+    arguments:
+      $shop: '@OxidEsales\PaymentBase\Adapter\ShopContextInterface'
+      $shopQuery: '@OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderShopQueryInterface'
+
+  OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderKeysInterface:
+    class: OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderKeys
+    autowire: false
+    autoconfigure: false
+    arguments:
+      $records: '@OxidEsales\PaymentBase\Repository\IdempotencyRepositoryInterface'
+
+  OxidEsales\PaymentBase\Checkout\FreeText\FreeTextContractFactoryInterface:
+    class: OxidEsales\PaymentBase\Checkout\FreeText\FreeTextContractFactory
+    autowire: false
+    autoconfigure: false
+    arguments:
+      $contracts: '@OxidEsales\PaymentBase\Repository\ContractRepositoryInterface'
+      $shop: '@OxidEsales\PaymentBase\Adapter\ShopContextInterface'
+
+  # The free-text twin of the early-order writer. NOT an alias of EarlyOrderWriterInterface: the checkout keeps its own.
+  OxidEsales\PaymentBase\Adapter\OxidFreeTextEarlyOrderWriter:
+    autowire: false
+    autoconfigure: false
+    arguments:
+      $contracts: '@OxidEsales\PaymentBase\Checkout\FreeText\FreeTextContractFactoryInterface'
+      $shippingAddressCopier: '@OxidEsales\PaymentBase\Adapter\OrderShippingAddressCopier'
+      $throwableSummary: '@OxidEsales\PaymentBase\Logging\ThrowableSummaryInterface'
+
+  # The existing early-order handler, one more instance, wired with the free-text writer. It has NO tag on purpose:
+  # the service calls it directly. The providers register the class on the dispatcher for the checkout; a tagged
+  # second instance would create every checkout order twice.
+  oe.payment_base.free_text_early_order_handler:
+    class: OxidEsales\PaymentBase\EventSystem\Handler\EarlyOrderCreationHandler
+    autowire: false
+    autoconfigure: false
+    arguments:
+      $contractRepository: '@OxidEsales\PaymentBase\Repository\ContractRepositoryInterface'
+      $earlyOrders: '@OxidEsales\PaymentBase\Adapter\OxidFreeTextEarlyOrderWriter'
+      $openAttempts: '@OxidEsales\PaymentBase\Checkout\OpenCheckoutAttemptRegistryInterface'
+      $eventDispatcher: '@OxidEsales\PaymentBase\EventSystem\EventDispatcherInterface'
+      $throwableSummary: '@OxidEsales\PaymentBase\Logging\ThrowableSummaryInterface'
+      $orderCreationClaims: '@OxidEsales\PaymentBase\Checkout\Attempt\OrderCreationClaimInterface'
+      $eventLogger: null
+
+  OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderServiceInterface:
+    class: OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderService
+    autowire: false
+    autoconfigure: false
+    arguments:
+      $validator: '@OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderValidatorInterface'
+      $keys: '@OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderKeysInterface'
+      $contractFactory: '@OxidEsales\PaymentBase\Checkout\FreeText\FreeTextContractFactoryInterface'
+      $earlyOrderHandler: '@oe.payment_base.free_text_early_order_handler'
+      $contracts: '@OxidEsales\PaymentBase\Repository\ContractRepositoryInterface'
+      $terminations: '@OxidEsales\PaymentBase\Contract\ContractTerminationServiceInterface'
+      $scope: '@OxidEsales\PaymentBase\Checkout\Context\HeadlessCheckoutScopeInterface'
+      $logger: '@Psr\Log\LoggerInterface'
+      $throwableSummary: '@OxidEsales\PaymentBase\Logging\ThrowableSummaryInterface'
+    public: true
+
   OxidEsales\PaymentBase\Checkout\Headless\UserBasketFactoryInterface:
     class: OxidEsales\PaymentBase\Checkout\Headless\UserBasketFactory
     public: true

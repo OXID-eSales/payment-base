@@ -24,3 +24,6 @@ parameters:
         - '#Parameter .* expects int, mixed given#'
         # Method returns mixed from external calls
         - '#should return .* but returns mixed#'
+        # OXID's model factory, as in the root phpstan.neon (CI's `composer phpstan`). Without it this config, which
+        # bin/pre-commit-check.sh uses for the changed files, fails on every touched class that calls oxNew().
+        - '#(Used f|F)unction oxNew not found#'
