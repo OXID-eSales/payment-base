@@ -26,6 +26,8 @@ Container id: `OxidEsales\PaymentBase\Checkout\FreeText\FreeTextOrderServiceInte
 ### The request
 
 ```php
+// $chargeKey: the key of this charge in your system (for example its id in your own table). A retry of the same
+// charge sends the same key.
 new FreeTextOrderRequest(
     userId: $customerId,                  // a shop customer of the active shop
     shopId: 1,                            // the active shop; a mall shop that is not the active one is refused
@@ -36,7 +38,7 @@ new FreeTextOrderRequest(
         currency: 'EUR',                  // a currency the shop offers
         vatRateBasisPoints: 1900,         // 19 %. 0 to 5000. No default: the caller says it.
     ),
-    idempotencyKey: 'charge-2026-12-03-7f3a', // free text, 128 characters at most
+    idempotencyKey: $chargeKey,           // your code makes it, one per charge; free text, 128 characters at most
     channel: 'merchant_charge',           // who opens the order; stored as `channel` in the contract metadata
 );
 ```

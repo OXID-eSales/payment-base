@@ -10,3 +10,8 @@
 # generic-api-key rule matches the shape. The working tree builds the fixture at runtime since
 # d4ee727. This entry covers that one historical line only.
 90b07dc837beede16b290b22e493b92e5daabbf0:tests/Integration/Migrations/HeadlessTokenHashMigrationTest.php:generic-api-key:24
+# Third false positive, same style. Commit 6d41a54 wrote a made-up idempotency key of the usage example in
+# docs/free-text-order.md as a literal; gitleaks' generic-api-key rule matches the shape. It is not a credential.
+# The working tree takes the key from a variable ($chargeKey) since the next commit. This entry covers that one
+# historical line only.
+6d41a54d81283c5203839e6142b867f9499f29da:docs/free-text-order.md:generic-api-key:39
