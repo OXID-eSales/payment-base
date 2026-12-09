@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OXID Payment Base — pitch deck</title>
+<style>
+:root {
+  --bg: #f4f5f7; --paper: #ffffff; --ink: #1d2330; --ink-2: #4b5466; --ink-3: #8a93a6;
+  --rule: #dfe3ea; --box: #f7f8fa; --accent: #2f6fdb; --accent-soft: #e6eefc;
+  --ok: #2e8b57; --ok-soft: #e5f4ec; --warn: #c27c0e; --warn-soft: #fbf1df; --bad: #c0392b; --bad-soft: #fbe7e4;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #2a2f3a; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); }
+#stage { position: fixed; inset: 0 0 46px 0; display: flex; align-items: center; justify-content: center; }
+.slide {
+  position: absolute; width: 1280px; height: 720px; background: var(--paper);
+  padding: 56px 72px 48px; display: none; flex-direction: column; transform-origin: center center;
+  box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+.slide.active { display: flex; }
+.kicker { font: 600 13px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
+h1 { font-size: 40px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
+h2 { font-size: 32px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; margin-bottom: 6px; }
+.lead { font-size: 19px; color: var(--ink-2); line-height: 1.45; max-width: 980px; }
+.body { flex: 1; display: flex; gap: 40px; margin-top: 26px; min-height: 0; }
+.col { flex: 1; min-width: 0; }
+.col.narrow { flex: 0 0 330px; }
+ul.points { list-style: none; }
+ul.points li { font-size: 17px; line-height: 1.45; color: var(--ink-2); padding: 7px 0 7px 22px; position: relative; }
+ul.points li::before { content: ""; position: absolute; left: 2px; top: 16px; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+ul.points li b { color: var(--ink); font-weight: 600; }
+code { font: 14px var(--mono); background: var(--box); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 5px; color: var(--ink); }
+.foot { position: absolute; left: 72px; right: 72px; bottom: 20px; display: flex; justify-content: space-between; font: 12px var(--mono); color: var(--ink-3); }
+svg { width: 100%; height: 100%; display: block; overflow: visible; }
+svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--ink); }
+svg .t-sm { font-size: 13px; fill: var(--ink-2); }
+svg .t-md { font-size: 15px; }
+svg .t-lg { font-size: 18px; font-weight: 600; }
+svg .t-mono { font-family: var(--mono); font-size: 12.5px; fill: var(--ink-2); }
+svg .b { fill: var(--box); stroke: var(--rule); stroke-width: 1.5; }
+svg .b-acc { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+svg .b-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.5; }
+svg .b-warn { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.5; }
+svg .b-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 1.5; }
+svg .b-dash { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 6 5; }
+svg .ln { stroke: var(--ink-3); stroke-width: 1.6; fill: none; }
+svg .ln-acc { stroke: var(--accent); stroke-width: 2; fill: none; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; flex: 1; }
+.card { border: 1px solid var(--rule); border-radius: 10px; padding: 18px 22px; background: var(--box); }
+.card h3 { font-size: 18px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+.card h3 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.card p { font-size: 15px; color: var(--ink-2); line-height: 1.5; }
+.card ul { list-style: none; }
+.card li { font-size: 15px; color: var(--ink-2); line-height: 1.5; padding: 3px 0 3px 16px; position: relative; }
+.card li::before { content: "–"; position: absolute; left: 0; color: var(--ink-3); }
+.card li b { color: var(--ink); font-weight: 600; }
+.title-slide { justify-content: center; background: linear-gradient(135deg, #ffffff 0%, #f1f4f9 100%); }
+.title-slide h1 { font-size: 56px; margin-bottom: 18px; }
+.title-slide .lead { font-size: 22px; }
+.chips { display: flex; gap: 10px; margin-top: 34px; flex-wrap: wrap; }
+.chip { font: 13px var(--mono); padding: 7px 12px; border: 1px solid var(--rule); border-radius: 999px; color: var(--ink-2); background: var(--paper); }
+#nav { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; z-index: 5; }
+#nav button { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 6px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+#nav button:hover { background: rgba(255,255,255,.22); }
+#nav span { color: #cfd5e1; font: 13px var(--mono); min-width: 60px; text-align: center; }
+@media print {
+  html, body { background: #fff; }
+  #nav { display: none; }
+  #stage { position: static; display: block; }
+  .slide { position: relative; display: flex !important; transform: none !important; box-shadow: none; page-break-after: always; margin: 0 auto; }
+  @page { size: 1280px 720px; margin: 0; }
+}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- ============================== 0 · TITLE ============================== -->
+<section class="slide title-slide" data-title="Title">
+  <div class="kicker">oe_payment_base · v1.8 · OXID eShop 7.4 / 7.5</div>
+  <h1>Payment Base</h1>
+  <p class="lead">One shared foundation for every payment module in OXID:<br>
+  the admin <b>Payments</b> tab, a provider-agnostic logic layer, and the models that hold a payment together.</p>
+  <div class="chips">
+    <span class="chip">for PSP-module developers</span>
+    <span class="chip">smart-contract checkout</span>
+    <span class="chip">event-driven</span>
+    <span class="chip">Stripe · PayPal · Mollie · One-Page Checkout</span>
+  </div>
+  <div class="foot"><span>OXID eSales · payment-base</span><span>← → to navigate</span></div>
+</section>
+
+<!-- ============================== 1 · TASK ============================== -->
+<section class="slide" data-title="The task">
+  <div class="kicker">01 · The task</div>
+  <h2>Write the hard part of payments once</h2>
+  <p class="lead">Every PSP module used to re-build the same things: order states, webhooks, refunds, admin screens. Payment Base takes them out of the provider modules and offers them as one layer.</p>
+  <div class="body">
+    <div class="col">
+      <svg viewBox="0 0 720 430">
+        <!-- consumers -->
+        <rect class="b-acc" x="10"  y="10" width="160" height="64" rx="8"/><text class="t-lg" x="90"  y="48" text-anchor="middle">Stripe</text>
+        <rect class="b-acc" x="190" y="10" width="160" height="64" rx="8"/><text class="t-lg" x="270" y="48" text-anchor="middle">PayPal</text>
+        <rect class="b-acc" x="370" y="10" width="160" height="64" rx="8"/><text class="t-lg" x="450" y="48" text-anchor="middle">Mollie</text>
+        <rect class="b"     x="550" y="10" width="160" height="64" rx="8"/><text class="t-lg" x="630" y="40" text-anchor="middle">One-Page</text><text class="t-lg" x="630" y="62" text-anchor="middle">Checkout</text>
+        <text class="t-sm" x="360" y="100" text-anchor="middle">provider modules: only what is specific to the PSP  ·  OPC: checkout UI</text>
+        <path class="ln" d="M90 74 V125 M270 74 V125 M450 74 V125 M630 74 V125"/>
+        <!-- payment base -->
+        <rect class="b-ok" x="10" y="125" width="700" height="190" rx="10"/>
+        <text class="t-lg" x="30" y="156">Payment Base</text>
+        <rect class="b" x="30"  y="172" width="210" height="122" rx="8"/>
+        <text class="t-md" x="135" y="200" text-anchor="middle" font-weight="600">Payments tab</text>
+        <text class="t-sm" x="135" y="224" text-anchor="middle">one admin tab per order,</text>
+        <text class="t-sm" x="135" y="242" text-anchor="middle">every provider plugs in</text>
+        <text class="t-sm" x="135" y="272" text-anchor="middle" fill="#8a93a6">v2: + Shipping tab</text>
+        <rect class="b" x="255" y="172" width="210" height="122" rx="8"/>
+        <text class="t-md" x="360" y="200" text-anchor="middle" font-weight="600">Logic layer</text>
+        <text class="t-sm" x="360" y="224" text-anchor="middle">contract lifecycle, events,</text>
+        <text class="t-sm" x="360" y="242" text-anchor="middle">capture / refund / void,</text>
+        <text class="t-sm" x="360" y="260" text-anchor="middle">webhooks, cleanup</text>
+        <rect class="b" x="480" y="172" width="210" height="122" rx="8"/>
+        <text class="t-md" x="585" y="200" text-anchor="middle" font-weight="600">Models</text>
+        <text class="t-sm" x="585" y="224" text-anchor="middle">payment contract,</text>
+        <text class="t-sm" x="585" y="242" text-anchor="middle">transactions, ledgers,</text>
+        <text class="t-sm" x="585" y="260" text-anchor="middle">customer, webhook log</text>
+        <path class="ln" d="M360 315 V350"/>
+        <!-- shop -->
+        <rect class="b" x="10" y="350" width="700" height="64" rx="8"/>
+        <text class="t-lg" x="360" y="378" text-anchor="middle">OXID eShop core</text>
+        <text class="t-sm" x="360" y="400" text-anchor="middle">order · basket · voucher · mail · admin. Payment Base extends six core classes so providers extend none.</text>
+      </svg>
+    </div>
+    <div class="col narrow">
+      <ul class="points">
+        <li><b>"Place order" creates a contract,</b> not an order. The order exists only when the payment is real.</li>
+        <li><b>Provider-agnostic:</b> payment-base never names a PSP. Providers plug in through contracts and events.</li>
+        <li><b>One admin experience:</b> capture, refund and void look and behave the same for every PSP.</li>
+        <li><b>Not only PSPs:</b> One-Page Checkout uses the same contracts, payment handlers and validation.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>payment-base pitch</span><span>01</span></div>
+</section>
+
+<!-- ============================== 2 · ARCHITECTURE ============================== -->
+<section class="slide" data-title="Architecture">
+  <div class="kicker">02 · Architecture</div>
+  <h2>Thin entry points, events in the middle, adapters at the edge</h2>
+  <p class="lead">Controllers and webhooks only raise events. The work happens in handlers and services. The provider only fills the adapters at the edge.</p>
+  <div class="body">
+    <div class="col">
+      <svg viewBox="0 0 860 440">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker></defs>
+        <!-- entry points -->
+        <text class="t-mono" x="10" y="18">ENTRY POINTS</text>
+        <rect class="b" x="10"  y="28" width="140" height="50" rx="7"/><text class="t-md" x="80"  y="58" text-anchor="middle">Checkout</text>
+        <rect class="b" x="160" y="28" width="140" height="50" rx="7"/><text class="t-md" x="230" y="58" text-anchor="middle">Webhooks</text>
+        <rect class="b" x="310" y="28" width="140" height="50" rx="7"/><text class="t-md" x="380" y="58" text-anchor="middle">Admin tab</text>
+        <rect class="b" x="460" y="28" width="140" height="50" rx="7"/><text class="t-md" x="530" y="58" text-anchor="middle">GraphQL · MCP</text>
+        <path class="ln" marker-end="url(#ar)" d="M80 78 V108 M230 78 V108 M380 78 V108 M530 78 V108"/>
+        <!-- event broker -->
+        <rect class="b-acc" x="10" y="110" width="590" height="56" rx="8"/>
+        <text class="t-lg" x="305" y="137" text-anchor="middle">Event broker</text>
+        <text class="t-sm" x="305" y="156" text-anchor="middle">contract and payment events · generic requests become provider events</text>
+        <path class="ln" marker-end="url(#ar)" d="M305 166 V194"/>
+        <!-- services -->
+        <rect class="b" x="10" y="196" width="590" height="56" rx="8"/>
+        <text class="t-lg" x="305" y="222" text-anchor="middle">Handlers &amp; services</text>
+        <text class="t-sm" x="305" y="241" text-anchor="middle">contract, commit, fulfilment, money operations, reconciliation, cleanup</text>
+        <path class="ln" marker-end="url(#ar)" d="M160 252 V280 M450 252 V280"/>
+        <!-- adapters + repos -->
+        <rect class="b-ok" x="10" y="282" width="290" height="66" rx="8"/>
+        <text class="t-lg" x="155" y="310" text-anchor="middle">Adapters</text>
+        <text class="t-sm" x="155" y="330" text-anchor="middle">← the provider module fills these</text>
+        <rect class="b" x="310" y="282" width="290" height="66" rx="8"/>
+        <text class="t-lg" x="455" y="310" text-anchor="middle">Repositories</text>
+        <text class="t-sm" x="455" y="330" text-anchor="middle">contracts, transactions, logs</text>
+        <path class="ln" marker-end="url(#ar)" d="M155 348 V376 M455 348 V376"/>
+        <rect class="b" x="10" y="378" width="290" height="50" rx="8"/><text class="t-md" x="155" y="408" text-anchor="middle">PSP API (Stripe, PayPal, …)</text>
+        <rect class="b" x="310" y="378" width="290" height="50" rx="8"/><text class="t-md" x="455" y="408" text-anchor="middle">Shop database</text>
+        <!-- cross-cutting -->
+        <rect class="b-dash" x="630" y="28" width="220" height="400" rx="10"/>
+        <text class="t-mono" x="645" y="52">CROSS-CUTTING</text>
+        <g class="t-md">
+          <rect class="b" x="645" y="66"  width="190" height="44" rx="6"/><text x="740" y="93"  text-anchor="middle">Logging</text>
+          <rect class="b" x="645" y="118" width="190" height="44" rx="6"/><text x="740" y="145" text-anchor="middle">Admin audit trail</text>
+          <rect class="b" x="645" y="170" width="190" height="44" rx="6"/><text x="740" y="197" text-anchor="middle">Guard chains</text>
+          <rect class="b" x="645" y="222" width="190" height="44" rx="6"/><text x="740" y="249" text-anchor="middle">Idempotency</text>
+          <rect class="b" x="645" y="274" width="190" height="44" rx="6"/><text x="740" y="301" text-anchor="middle">Money math (cents)</text>
+          <rect class="b" x="645" y="326" width="190" height="44" rx="6"/><text x="740" y="353" text-anchor="middle">Settings</text>
+          <rect class="b" x="645" y="378" width="190" height="44" rx="6"/><text x="740" y="405" text-anchor="middle">DB migrations</text>
+        </g>
+      </svg>
+    </div>
+    <div class="col narrow">
+      <ul class="points">
+        <li><b>Entry points stay dumb.</b> They validate, raise an event and return.</li>
+        <li><b>Handlers are tagged services.</b> A module adds behaviour by subscribing to events, not by patching other code.</li>
+        <li><b>Logging</b> is a file log per module, a webhook delivery log with personal data stripped out, and an audit entry for every admin money action.</li>
+        <li><b>Own migrations</b>, which also run from <code>composer install</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>payment-base pitch</span><span>02</span></div>
+</section>
+
+<!-- ============================== 3 · MODELS ============================== -->
+<section class="slide" data-title="Models">
+  <div class="kicker">03 · Models</div>
+  <h2>The payment contract is the centre of everything</h2>
+  <p class="lead">A contract records what the shopper agreed to pay and which conditions must hold first. Only when they all hold does it become a shop order.</p>
+  <div class="body" style="flex-direction:column; gap:14px">
+    <div style="flex:0 0 190px">
+      <svg viewBox="0 0 1136 190">
+        <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fdb"/></marker>
+        <marker id="ar3g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker></defs>
+        <text class="t-mono" x="0" y="14">CONTRACT LIFECYCLE</text>
+        <rect class="b"     x="0"   y="30" width="170" height="62" rx="31"/><text class="t-lg" x="85"  y="58" text-anchor="middle">Draft</text><text class="t-sm" x="85" y="78" text-anchor="middle">basket frozen</text>
+        <rect class="b"     x="230" y="30" width="170" height="62" rx="31"/><text class="t-lg" x="315" y="58" text-anchor="middle">Pending</text><text class="t-sm" x="315" y="78" text-anchor="middle">waiting for conditions</text>
+        <rect class="b-acc" x="460" y="30" width="190" height="62" rx="31"/><text class="t-lg" x="555" y="58" text-anchor="middle">Ready to commit</text><text class="t-sm" x="555" y="78" text-anchor="middle">all conditions met</text>
+        <rect class="b-acc" x="710" y="30" width="170" height="62" rx="31"/><text class="t-lg" x="795" y="58" text-anchor="middle">Committed</text><text class="t-sm" x="795" y="78" text-anchor="middle">shop order exists</text>
+        <rect class="b-ok"  x="940" y="30" width="190" height="62" rx="31"/><text class="t-lg" x="1035" y="58" text-anchor="middle">Fulfilled</text><text class="t-sm" x="1035" y="78" text-anchor="middle">money captured</text>
+        <path class="ln-acc" marker-end="url(#ar3)" d="M170 61 H228 M400 61 H458 M650 61 H708 M880 61 H938"/>
+        <path class="ln" marker-end="url(#ar3g)" d="M315 92 C315 130 420 140 470 140 M555 92 C555 120 540 130 530 136 M795 92 C795 130 680 140 640 140"/>
+        <rect class="b-bad" x="440" y="124" width="230" height="40" rx="20"/><text class="t-md" x="555" y="149" text-anchor="middle">Cancelled · Expired · Failed</text>
+        <text class="t-sm" x="0" y="182">Conditions, e.g.: payment authorised · fraud check passed · stock reserved. They are fulfilled asynchronously, mostly by webhooks.</text>
+      </svg>
+    </div>
+    <div style="flex:1; min-height:0; display:flex; gap:40px">
+      <div class="col">
+        <svg viewBox="0 0 700 270">
+          <defs><marker id="ar3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker></defs>
+          <text class="t-mono" x="0" y="14">WHAT HANGS OFF A CONTRACT</text>
+          <rect class="b-acc" x="250" y="100" width="200" height="70" rx="10"/>
+          <text class="t-lg" x="350" y="132" text-anchor="middle">Payment contract</text>
+          <text class="t-sm" x="350" y="152" text-anchor="middle">state · provider · amount</text>
+          <g>
+            <rect class="b" x="0"   y="30"  width="180" height="52" rx="7"/><text class="t-md" x="90"  y="53"  text-anchor="middle">Basket snapshot</text><text class="t-sm" x="90" y="71" text-anchor="middle">immutable copy</text>
+            <rect class="b" x="0"   y="112" width="180" height="52" rx="7"/><text class="t-md" x="90"  y="135" text-anchor="middle">Conditions</text><text class="t-sm" x="90" y="153" text-anchor="middle">what must hold</text>
+            <rect class="b" x="0"   y="194" width="180" height="52" rx="7"/><text class="t-md" x="90"  y="217" text-anchor="middle">Customer</text><text class="t-sm" x="90" y="235" text-anchor="middle">PSP customer link</text>
+            <rect class="b" x="520" y="30"  width="180" height="52" rx="7"/><text class="t-md" x="610" y="53"  text-anchor="middle">Transactions</text><text class="t-sm" x="610" y="71" text-anchor="middle">auth · capture · refund</text>
+            <rect class="b" x="520" y="112" width="180" height="52" rx="7"/><text class="t-md" x="610" y="135" text-anchor="middle">Capture / refund ledgers</text><text class="t-sm" x="610" y="153" text-anchor="middle">what was really moved</text>
+            <rect class="b" x="520" y="194" width="180" height="52" rx="7"/><text class="t-md" x="610" y="217" text-anchor="middle">Shop order</text><text class="t-sm" x="610" y="235" text-anchor="middle">created on commit</text>
+          </g>
+          <path class="ln" d="M180 56 L250 120 M180 138 H250 M180 220 L250 152 M450 120 L520 56 M450 138 H520 M450 152 L520 220"/>
+        </svg>
+      </div>
+      <div class="col narrow">
+        <ul class="points">
+          <li><b>About 10 tables</b>, all named <code>oe_payments_*</code>, owned by payment-base, not by each PSP.</li>
+          <li><b>Supporting records:</b> idempotency keys, webhook log, at-risk flags, deferred order mails.</li>
+          <li><b>OXID totals win:</b> the amount always comes from the shop basket, never from the PSP.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>payment-base pitch</span><span>03</span></div>
+</section>
+
+<!-- ============================== 4 · EVENTS ============================== -->
+<section class="slide" data-title="Events">
+  <div class="kicker">04 · Events</div>
+  <h2>Everything that happens is an event, and a provider reacts to the ones it cares about</h2>
+  <p class="lead">Payment Base publishes one event for every contract step and payment step. Provider modules and other modules subscribe to them. Payment Base never calls a provider directly.</p>
+  <div class="body">
+    <div class="col">
+      <svg viewBox="0 0 860 430">
+        <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker>
+        <marker id="ar4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fdb"/></marker></defs>
+        <!-- families -->
+        <text class="t-mono" x="0" y="14">THREE FAMILIES</text>
+        <rect class="b" x="0" y="26" width="270" height="150" rx="9"/>
+        <text class="t-lg" x="18" y="54">Contract events</text>
+        <text class="t-sm" x="18" y="80">created · draft completed · pending</text>
+        <text class="t-sm" x="18" y="100">ready to commit · committed</text>
+        <text class="t-sm" x="18" y="120">fulfilled · cancelled · expired</text>
+        <text class="t-sm" x="18" y="140">terminated</text>
+        <text class="t-mono" x="18" y="164">9 events</text>
+        <rect class="b" x="295" y="26" width="270" height="150" rx="9"/>
+        <text class="t-lg" x="313" y="54">Payment events</text>
+        <text class="t-sm" x="313" y="80">authorised · captured</text>
+        <text class="t-sm" x="313" y="100">failed · refunded</text>
+        <text class="t-sm" x="313" y="120">order created</text>
+        <text class="t-mono" x="313" y="164">5 events</text>
+        <rect class="b-acc" x="590" y="26" width="270" height="150" rx="9"/>
+        <text class="t-lg" x="608" y="54">Request events</text>
+        <text class="t-sm" x="608" y="80">capture requested</text>
+        <text class="t-sm" x="608" y="100">refund requested</text>
+        <text class="t-sm" x="608" y="120">cancel authorisation requested</text>
+        <text class="t-mono" x="608" y="164">routed to the provider ↓</text>
+        <!-- routing -->
+        <text class="t-mono" x="0" y="222">HOW A REFUND REACHES THE RIGHT PSP</text>
+        <rect class="b" x="0" y="236" width="160" height="60" rx="8"/><text class="t-md" x="80" y="262" text-anchor="middle">Admin clicks</text><text class="t-md" x="80" y="282" text-anchor="middle">"Refund"</text>
+        <rect class="b-acc" x="205" y="236" width="190" height="60" rx="8"/><text class="t-md" x="300" y="262" text-anchor="middle">Refund requested</text><text class="t-sm" x="300" y="282" text-anchor="middle">generic event</text>
+        <rect class="b-acc" x="440" y="236" width="170" height="60" rx="8"/><text class="t-md" x="525" y="262" text-anchor="middle">Event broker</text><text class="t-sm" x="525" y="282" text-anchor="middle">reads contract.provider</text>
+        <rect class="b-ok" x="655" y="236" width="205" height="60" rx="8"/><text class="t-md" x="757" y="262" text-anchor="middle">Stripe refund event</text><text class="t-sm" x="757" y="282" text-anchor="middle">handled by the Stripe module</text>
+        <path class="ln-acc" marker-end="url(#ar4a)" d="M160 266 H203 M395 266 H438 M610 266 H653"/>
+        <!-- handlers -->
+        <text class="t-mono" x="0" y="342">BUILT-IN HANDLERS (14)</text>
+        <g class="t-sm">
+          <rect class="b" x="0"   y="354" width="160" height="32" rx="6"/><text x="80"  y="375" text-anchor="middle">create contract</text>
+          <rect class="b" x="172" y="354" width="160" height="32" rx="6"/><text x="252" y="375" text-anchor="middle">resolve conditions</text>
+          <rect class="b" x="344" y="354" width="160" height="32" rx="6"/><text x="424" y="375" text-anchor="middle">fraud check</text>
+          <rect class="b" x="516" y="354" width="160" height="32" rx="6"/><text x="596" y="375" text-anchor="middle">commit → order</text>
+          <rect class="b" x="688" y="354" width="172" height="32" rx="6"/><text x="774" y="375" text-anchor="middle">early order creation</text>
+          <rect class="b" x="0"   y="394" width="160" height="32" rx="6"/><text x="80"  y="415" text-anchor="middle">record transaction</text>
+          <rect class="b" x="172" y="394" width="160" height="32" rx="6"/><text x="252" y="415" text-anchor="middle">confirmation mail</text>
+          <rect class="b" x="344" y="394" width="160" height="32" rx="6"/><text x="424" y="415" text-anchor="middle">empty basket</text>
+          <rect class="b" x="516" y="394" width="160" height="32" rx="6"/><text x="596" y="415" text-anchor="middle">refund intent</text>
+          <rect class="b" x="688" y="394" width="172" height="32" rx="6"/><text x="774" y="415" text-anchor="middle">mark order paid</text>
+        </g>
+      </svg>
+    </div>
+    <div class="col narrow" style="flex-basis:280px">
+      <ul class="points">
+        <li><b>The provider is chosen by convention:</b> the broker builds the provider's event class name from the provider id. A new PSP needs no change in payment-base.</li>
+        <li><b>Translators</b> cover providers whose classes don't follow the naming convention.</li>
+        <li><b>Other modules listen too:</b> OPC, returns and subscriptions react to the same events.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>payment-base pitch</span><span>04</span></div>
+</section>
+
+<!-- ============================== 5 · PAYMENT TAB ============================== -->
+<section class="slide" data-title="Payments tab">
+  <div class="kicker">05 · Payments tab &amp; injections</div>
+  <h2>One tab in the order admin, every provider renders its own panel</h2>
+  <p class="lead">Payment Base owns the tab, the safety checks and the audit trail. A provider supplies one panel and does not build any admin plumbing.</p>
+  <div class="body">
+    <div class="col">
+      <svg viewBox="0 0 860 440">
+        <defs><marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker></defs>
+        <text class="t-mono" x="0" y="14">RENDERING THE TAB</text>
+        <rect class="b" x="0" y="26" width="170" height="60" rx="8"/><text class="t-md" x="85" y="52" text-anchor="middle">Admin → Orders</text><text class="t-sm" x="85" y="72" text-anchor="middle">"Payments" tab</text>
+        <rect class="b-acc" x="215" y="26" width="190" height="60" rx="8"/><text class="t-md" x="310" y="52" text-anchor="middle">Panel registry</text><text class="t-sm" x="310" y="72" text-anchor="middle">who supports this order?</text>
+        <rect class="b-ok" x="450" y="10"  width="170" height="40" rx="7"/><text class="t-md" x="535" y="36" text-anchor="middle">Stripe panel</text>
+        <rect class="b-ok" x="450" y="58"  width="170" height="40" rx="7"/><text class="t-md" x="535" y="84" text-anchor="middle">PayPal panel</text>
+        <rect class="b-dash" x="450" y="106" width="170" height="40" rx="7"/><text class="t-md" x="535" y="132" text-anchor="middle">your PSP panel</text>
+        <path class="ln" marker-end="url(#ar5)" d="M170 56 H213 M405 56 C430 56 430 30 448 30 M405 56 H448 M405 56 C430 56 430 126 448 126"/>
+        <rect class="b" x="665" y="26" width="195" height="100" rx="8"/>
+        <text class="t-md" x="762" y="52" text-anchor="middle">Shared frame</text>
+        <text class="t-sm" x="762" y="74" text-anchor="middle">contract state + help</text>
+        <text class="t-sm" x="762" y="94" text-anchor="middle">at-risk warnings</text>
+        <text class="t-sm" x="762" y="114" text-anchor="middle">transaction history</text>
+        <path class="ln" marker-end="url(#ar5)" d="M620 56 H663"/>
+        <!-- money action pipeline -->
+        <text class="t-mono" x="0" y="190">A CAPTURE / REFUND / VOID FROM THE TAB</text>
+        <g>
+          <rect class="b" x="0"   y="204" width="130" height="64" rx="8"/><text class="t-md" x="65"  y="232" text-anchor="middle">Admin right</text><text class="t-sm" x="65" y="252" text-anchor="middle">+ 2nd factor</text>
+          <rect class="b" x="148" y="204" width="130" height="64" rx="8"/><text class="t-md" x="213" y="232" text-anchor="middle">Policy</text><text class="t-sm" x="213" y="252" text-anchor="middle">allowed now?</text>
+          <rect class="b" x="296" y="204" width="130" height="64" rx="8"/><text class="t-md" x="361" y="232" text-anchor="middle">Bounds</text><text class="t-sm" x="361" y="252" text-anchor="middle">max amount</text>
+          <rect class="b" x="444" y="204" width="130" height="64" rx="8"/><text class="t-md" x="509" y="232" text-anchor="middle">Order lock</text><text class="t-sm" x="509" y="252" text-anchor="middle">no double click</text>
+          <rect class="b-ok" x="592" y="204" width="130" height="64" rx="8"/><text class="t-md" x="657" y="232" text-anchor="middle">Provider</text><text class="t-sm" x="657" y="252" text-anchor="middle">via event</text>
+          <rect class="b-acc" x="740" y="204" width="120" height="64" rx="8"/><text class="t-md" x="800" y="232" text-anchor="middle">Ledger</text><text class="t-sm" x="800" y="252" text-anchor="middle">+ audit log</text>
+          <path class="ln" marker-end="url(#ar5)" d="M130 236 H146 M278 236 H294 M426 236 H442 M574 236 H590 M722 236 H738"/>
+        </g>
+        <!-- storefront injections -->
+        <text class="t-mono" x="0" y="318">INJECTED INTO THE STOREFRONT AND CORE</text>
+        <g class="t-sm">
+          <rect class="b" x="0"   y="330" width="205" height="44" rx="7"/><text x="102" y="357" text-anchor="middle">payment step: auto-select</text>
+          <rect class="b" x="218" y="330" width="205" height="44" rx="7"/><text x="320" y="357" text-anchor="middle">order step: hide single choice</text>
+          <rect class="b" x="436" y="330" width="205" height="44" rx="7"/><text x="538" y="357" text-anchor="middle">thank-you: PSP notices</text>
+          <rect class="b" x="654" y="330" width="206" height="44" rx="7"/><text x="757" y="357" text-anchor="middle">order mail: sent when paid</text>
+          <rect class="b" x="0"   y="384" width="205" height="44" rx="7"/><text x="102" y="411" text-anchor="middle">order cancel: release vouchers</text>
+          <rect class="b" x="218" y="384" width="205" height="44" rx="7"/><text x="320" y="411" text-anchor="middle">voucher kept during attempt</text>
+          <rect class="b" x="436" y="384" width="205" height="44" rx="7"/><text x="538" y="411" text-anchor="middle">validation endpoint</text>
+          <rect class="b" x="654" y="384" width="206" height="44" rx="7"/><text x="757" y="411" text-anchor="middle">GraphQL admin API</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="foot"><span>payment-base pitch</span><span>05</span></div>
+</section>
+
+<!-- ============================== 6 · SECURITY ============================== -->
+<section class="slide" data-title="Security">
+  <div class="kicker">06 · Security &amp; compliance</div>
+  <h2>Safe by default, for every provider at once</h2>
+  <p class="lead">Every check runs in payment-base, so a new PSP module gets it without writing anything.</p>
+  <div class="body" style="flex-direction:column; gap:18px">
+    <div style="flex:0 0 250px">
+      <svg viewBox="0 0 1136 250">
+        <defs><marker id="ar6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker></defs>
+        <text class="t-mono" x="0" y="14">INCOMING WEBHOOK</text>
+        <g>
+          <rect class="b" x="0" y="26" width="120" height="50" rx="7"/><text class="t-md" x="60" y="56" text-anchor="middle">PSP</text>
+          <rect class="b-warn" x="160" y="26" width="140" height="50" rx="7"/><text class="t-md" x="230" y="56" text-anchor="middle">HTTPS only</text>
+          <rect class="b-warn" x="320" y="26" width="140" height="50" rx="7"/><text class="t-md" x="390" y="56" text-anchor="middle">Payload size</text>
+          <rect class="b-warn" x="480" y="26" width="140" height="50" rx="7"/><text class="t-md" x="550" y="56" text-anchor="middle">IP allow-list</text>
+          <rect class="b-warn" x="640" y="26" width="140" height="50" rx="7"/><text class="t-md" x="710" y="56" text-anchor="middle">Rate limit</text>
+          <rect class="b-warn" x="800" y="26" width="140" height="50" rx="7"/><text class="t-md" x="870" y="56" text-anchor="middle">PSP signature</text>
+          <rect class="b-ok" x="980" y="26" width="156" height="50" rx="7"/><text class="t-md" x="1058" y="56" text-anchor="middle">Event, once</text>
+          <path class="ln" marker-end="url(#ar6)" d="M120 51 H158 M300 51 H318 M460 51 H478 M620 51 H638 M780 51 H798 M940 51 H978"/>
+        </g>
+        <text class="t-mono" x="0" y="124">BROWSER → VALIDATION API</text>
+        <g>
+          <rect class="b" x="0" y="136" width="120" height="50" rx="7"/><text class="t-md" x="60" y="166" text-anchor="middle">Shopper</text>
+          <rect class="b-warn" x="160" y="136" width="140" height="50" rx="7"/><text class="t-md" x="230" y="166" text-anchor="middle">POST only</text>
+          <rect class="b-warn" x="320" y="136" width="140" height="50" rx="7"/><text class="t-md" x="390" y="166" text-anchor="middle">Live session</text>
+          <rect class="b-warn" x="480" y="136" width="140" height="50" rx="7"/><text class="t-md" x="550" y="166" text-anchor="middle">Same origin</text>
+          <rect class="b-warn" x="640" y="136" width="140" height="50" rx="7"/><text class="t-md" x="710" y="166" text-anchor="middle">CSRF token</text>
+          <rect class="b-warn" x="800" y="136" width="140" height="50" rx="7"/><text class="t-md" x="870" y="166" text-anchor="middle">Known module</text>
+          <rect class="b-ok" x="980" y="136" width="156" height="50" rx="7"/><text class="t-md" x="1058" y="166" text-anchor="middle">Validated</text>
+          <path class="ln" marker-end="url(#ar6)" d="M120 161 H158 M300 161 H318 M460 161 H478 M620 161 H638 M780 161 H798 M940 161 H978"/>
+        </g>
+        <text class="t-sm" x="0" y="230">Both are ordered chains of small guards. A provider can add its own guard with a tag and does not rewrite the chain.</text>
+      </svg>
+    </div>
+    <div class="cards" style="grid-template-columns: repeat(4, 1fr)">
+      <div class="card"><h3><span class="dot"></span>Idempotency</h3><p>Each webhook and each money action runs exactly once, even if it is retried or double-clicked.</p></div>
+      <div class="card"><h3><span class="dot"></span>Money invariants</h3><p>Amounts are kept in cents. You can never capture more than was authorised, and the shop's totals win.</p></div>
+      <div class="card"><h3><span class="dot"></span>Personal data</h3><p>Personal data is stripped from webhook payloads before logging. Return tokens are signed and expire.</p></div>
+      <div class="card"><h3><span class="dot"></span>Audit</h3><p>Every capture, refund and void from the admin records who did it, when, and the amount.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>payment-base pitch</span><span>06</span></div>
+</section>
+
+<!-- ============================== 7 · FEATURES A ============================== -->
+<section class="slide" data-title="Features: checkout">
+  <div class="kicker">07 · More features · checkout</div>
+  <h2>Beyond the classic storefront checkout</h2>
+  <p class="lead">The same contract and the same events, whether the shopper uses the theme, a headless app or an AI agent.</p>
+  <div class="body" style="flex-direction:column; gap:18px">
+    <div style="flex:0 0 170px">
+      <svg viewBox="0 0 1136 170">
+        <defs><marker id="ar7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker></defs>
+        <rect class="b" x="0"   y="0"   width="200" height="44" rx="7"/><text class="t-md" x="100" y="27" text-anchor="middle">Theme checkout</text>
+        <rect class="b" x="0"   y="54"  width="200" height="44" rx="7"/><text class="t-md" x="100" y="81" text-anchor="middle">One-Page Checkout</text>
+        <rect class="b" x="0"   y="108" width="200" height="44" rx="7"/><text class="t-md" x="100" y="135" text-anchor="middle">Headless (GraphQL)</text>
+        <rect class="b" x="250" y="0"   width="200" height="44" rx="7"/><text class="t-md" x="350" y="27" text-anchor="middle">AI agent (MCP/ACP)</text>
+        <rect class="b" x="250" y="54"  width="200" height="44" rx="7"/><text class="t-md" x="350" y="81" text-anchor="middle">Merchant charge</text>
+        <rect class="b" x="250" y="108" width="200" height="44" rx="7"/><text class="t-md" x="350" y="135" text-anchor="middle">Iframe in checkout</text>
+        <path class="ln" marker-end="url(#ar7)" d="M200 22 C560 22 540 76 598 76 M200 76 H240 M450 76 H598 M200 130 C560 130 540 76 598 76 M450 22 C560 22 540 76 598 76 M450 130 C560 130 540 76 598 76"/>
+        <rect class="b-acc" x="600" y="40" width="220" height="72" rx="10"/><text class="t-lg" x="710" y="72" text-anchor="middle">Payment contract</text><text class="t-sm" x="710" y="94" text-anchor="middle">same lifecycle, same events</text>
+        <path class="ln" marker-end="url(#ar7)" d="M820 76 H878"/>
+        <rect class="b-ok" x="880" y="40" width="256" height="72" rx="10"/><text class="t-lg" x="1008" y="72" text-anchor="middle">Any provider module</text><text class="t-sm" x="1008" y="94" text-anchor="middle">Stripe · PayPal · Mollie</text>
+      </svg>
+    </div>
+    <div class="cards">
+      <div class="card"><h3><span class="dot"></span>Headless &amp; agents</h3><ul>
+        <li><b>Headless checkout over GraphQL</b>: start, return and cancel. Guest shoppers supported.</li>
+        <li><b>Agent checkout (MCP / ACP):</b> JWT-verified agent tokens with rate limiting.</li>
+        <li><b>Sealed client config:</b> the browser only receives public keys that are on an allow-list.</li>
+        <li><b>Admin GraphQL API</b> for payments.</li></ul></div>
+      <div class="card"><h3><span class="dot"></span>Checkout flow helpers</h3><ul>
+        <li><b>Only one payment or shipping method?</b> It is selected and the step is skipped.</li>
+        <li><b>Iframe mode:</b> the PSP form is embedded inline instead of redirecting.</li>
+        <li><b>Free-text order line:</b> an order and contract from one line, outside the checkout.</li>
+        <li><b>Order mail</b> waits until the PSP confirms payment. <b>One return token</b> for all PSPs.</li></ul></div>
+    </div>
+  </div>
+  <div class="foot"><span>payment-base pitch</span><span>07</span></div>
+</section>
+
+<!-- ============================== 8 · FEATURES B ============================== -->
+<section class="slide" data-title="Features: operations">
+  <div class="kicker">08 · More features · operations</div>
+  <h2>When reality and the shop disagree</h2>
+  <p class="lead">Payments arrive late, customers abandon the PSP page, and webhooks get lost. Payment Base notices and either repairs it or reports it to the shop owner.</p>
+  <div class="body" style="flex-direction:column; gap:18px">
+    <div style="flex:0 0 170px">
+      <svg viewBox="0 0 1136 170">
+        <defs><marker id="ar8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker></defs>
+        <text class="t-mono" x="0" y="14">AN ABANDONED OR LATE PAYMENT</text>
+        <rect class="b" x="0" y="30" width="190" height="60" rx="8"/><text class="t-md" x="95" y="56" text-anchor="middle">Order not finished</text><text class="t-sm" x="95" y="76" text-anchor="middle">shopper left at PSP</text>
+        <rect class="b" x="240" y="30" width="190" height="60" rx="8"/><text class="t-md" x="335" y="56" text-anchor="middle">Ask the PSP</text><text class="t-sm" x="335" y="76" text-anchor="middle">what really happened?</text>
+        <path class="ln" marker-end="url(#ar8)" d="M190 60 H238 M430 60 C470 60 470 20 508 20 M430 60 H508 M430 60 C470 60 470 100 508 100 M430 60 C470 60 470 150 508 150"/>
+        <rect class="b-ok"   x="510" y="2"   width="270" height="36" rx="7"/><text class="t-md" x="645" y="26"  text-anchor="middle">paid late → finish the order</text>
+        <rect class="b"      x="510" y="44"  width="270" height="36" rx="7"/><text class="t-md" x="645" y="68"  text-anchor="middle">never paid → clean up</text>
+        <rect class="b-warn" x="510" y="86"  width="270" height="36" rx="7"/><text class="t-md" x="645" y="110" text-anchor="middle">amounts differ → flag at risk</text>
+        <rect class="b-bad"  x="510" y="132" width="270" height="36" rx="7"/><text class="t-md" x="645" y="156" text-anchor="middle">chargeback → book it</text>
+        <path class="ln" marker-end="url(#ar8)" d="M780 44 C830 44 830 70 868 70 M780 104 C830 104 830 70 868 70 M780 150 C830 150 830 70 868 70 M780 62 H868"/>
+        <rect class="b-acc" x="870" y="30" width="266" height="80" rx="9"/><text class="t-md" x="1003" y="58" text-anchor="middle">Shop is consistent again</text><text class="t-sm" x="1003" y="80" text-anchor="middle">stock · vouchers · paid flag</text><text class="t-sm" x="1003" y="98" text-anchor="middle">owner mailed if needed</text>
+      </svg>
+    </div>
+    <div class="cards">
+      <div class="card"><h3><span class="dot"></span>Order &amp; money safety</h3><ul>
+        <li><b>At-risk payments:</b> flagged in the tab, with a mail to the shop owner.</li>
+        <li><b>Late money:</b> a payment that arrives after cleanup is matched back to its order.</li>
+        <li><b>Paid-flag reconciliation:</b> a command lines up the shop's paid flag with the PSP.</li>
+        <li><b>Refund and chargeback ledgers:</b> they record what really moved, not what was requested.</li></ul></div>
+      <div class="card"><h3><span class="dot"></span>Cleanup &amp; housekeeping</h3><ul>
+        <li><b>Not-finished orders</b> older than N days are collected by a command.</li>
+        <li><b>Vouchers return to the pool</b> when an order is cancelled or deleted.</li>
+        <li><b>Stock is restored</b> for orders that never get paid.</li>
+        <li><b>Stale checkouts</b> are swept from webhooks, and the <b>idempotency table</b> cleans itself.</li></ul></div>
+    </div>
+  </div>
+  <div class="foot"><span>payment-base pitch</span><span>08</span></div>
+</section>
+
+<!-- ============================== 9 · NUMBERS ============================== -->
+<section class="slide" data-title="Reuse in numbers">
+  <div class="kicker">09 · Reuse in numbers</div>
+  <h2>20,800 lines every provider gets for free</h2>
+  <p class="lead">Measured on 2026-12-09: non-blank, non-comment PHP lines in each module's <code>src/</code>. Each provider module sits on top of the full payment-base.</p>
+  <div class="body">
+    <div class="col">
+      <svg viewBox="0 0 760 420">
+        <text class="t-mono" x="0" y="14">LINES OF PHP · SHARED (GREEN) VS. PROVIDER-SPECIFIC (BLUE)</text>
+        <!-- scale: 38,300 max → 560px ; 1k = 14.62px -->
+        <g>
+          <text class="t-lg" x="0" y="68">Mollie</text>
+          <rect class="b-ok"  x="110" y="44" width="304" height="40" rx="4"/>
+          <rect class="b-acc" x="414" y="44" width="107" height="40" rx="4"/>
+          <text class="t-md" x="531" y="70">7.3k · 26 %</text>
+          <text class="t-lg" x="0" y="148">Stripe</text>
+          <rect class="b-ok"  x="110" y="124" width="304" height="40" rx="4"/>
+          <rect class="b-acc" x="414" y="124" width="169" height="40" rx="4"/>
+          <text class="t-md" x="593" y="150">11.6k · 36 %</text>
+          <text class="t-lg" x="0" y="228">PayPal</text>
+          <rect class="b-ok"  x="110" y="204" width="304" height="40" rx="4"/>
+          <rect class="b-acc" x="414" y="204" width="255" height="40" rx="4"/>
+          <text class="t-md" x="679" y="230">17.5k · 46 %</text>
+          <text class="t-md" x="262" y="34" text-anchor="middle" fill="#2e8b57">payment-base 20.8k</text>
+        </g>
+        <line x1="110" y1="280" x2="740" y2="280" stroke="#dfe3ea"/>
+        <text class="t-mono" x="0" y="310">PAYMENT-BASE CONTRACTS (INTERFACES) EACH MODULE USES</text>
+        <g>
+          <text class="t-md" x="0" y="346">Stripe</text><rect class="b-acc" x="110" y="330" width="305" height="22" rx="3"/><text class="t-md" x="425" y="346">61</text>
+          <text class="t-md" x="0" y="376">Mollie</text><rect class="b-acc" x="110" y="360" width="285" height="22" rx="3"/><text class="t-md" x="405" y="376">57</text>
+          <text class="t-md" x="0" y="406">PayPal</text><rect class="b-acc" x="110" y="390" width="275" height="22" rx="3"/><text class="t-md" x="395" y="406">55</text>
+        </g>
+      </svg>
+    </div>
+    <div class="col narrow">
+      <ul class="points">
+        <li><b>Mollie is the smallest:</b> 7.3k lines of its own, about a quarter of its total stack.</li>
+        <li><b>The spread comes from the PSP itself</b>: how many payment methods and API flows a module covers, not plumbing.</li>
+        <li><b>A provider writes</b> its API adapter, webhook handlers for its events, and one admin panel. The rest is inherited.</li>
+        <li><b>OPC</b> (13.3k) uses 9 contracts: payment handlers, validation, events.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>payment-base pitch</span><span>09</span></div>
+</section>
+
+<!-- ============================== 10 · ROADMAP ============================== -->
+<section class="slide" data-title="Roadmap">
+  <div class="kicker">10 · Roadmap</div>
+  <h2>v2: the same pattern for shipping</h2>
+  <p class="lead">The Payments tab showed that a shared tab with provider panels works. v2 applies it to carriers.</p>
+  <div class="body">
+    <div class="col">
+      <svg viewBox="0 0 1136 400">
+        <defs><marker id="ar10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fdb"/></marker></defs>
+        <line x1="40" y1="70" x2="1100" y2="70" stroke="#dfe3ea" stroke-width="4"/>
+        <circle cx="200" cy="70" r="14" fill="#2e8b57"/>
+        <circle cx="820" cy="70" r="14" fill="#2f6fdb"/>
+        <text class="t-lg" x="200" y="34" text-anchor="middle">v1 · today</text>
+        <text class="t-lg" x="820" y="34" text-anchor="middle">v2</text>
+        <!-- v1 -->
+        <rect class="b-ok" x="40" y="110" width="320" height="250" rx="10"/>
+        <text class="t-lg" x="60" y="144">Payments tab</text>
+        <text class="t-sm" x="60" y="174">✓ provider panels: Stripe, PayPal, Mollie</text>
+        <text class="t-sm" x="60" y="198">✓ contract lifecycle and events</text>
+        <text class="t-sm" x="60" y="222">✓ capture · refund · void with audit</text>
+        <text class="t-sm" x="60" y="246">✓ headless, agents, OPC</text>
+        <text class="t-sm" x="60" y="270">✓ reconciliation and cleanup</text>
+        <text class="t-sm" x="60" y="294">✓ auto-assign single shipping set</text>
+        <text class="t-sm" x="60" y="330" fill="#8a93a6">the only shipping logic today</text>
+        <path class="ln-acc" marker-end="url(#ar10)" d="M370 235 H590"/>
+        <text class="t-sm" x="480" y="222" text-anchor="middle">same panel-provider pattern</text>
+        <!-- v2 -->
+        <rect class="b-acc" x="600" y="110" width="440" height="250" rx="10"/>
+        <text class="t-lg" x="620" y="144">+ Shipping tab</text>
+        <rect class="b" x="620" y="162" width="190" height="42" rx="7"/><text class="t-md" x="715" y="188" text-anchor="middle">Payments</text>
+        <rect class="b-acc" x="822" y="162" width="198" height="42" rx="7"/><text class="t-md" x="921" y="188" text-anchor="middle" font-weight="600">Shipping</text>
+        <rect class="b-dash" x="620" y="220" width="125" height="42" rx="7"/><text class="t-sm" x="682" y="246" text-anchor="middle">carrier A panel</text>
+        <rect class="b-dash" x="757" y="220" width="125" height="42" rx="7"/><text class="t-sm" x="819" y="246" text-anchor="middle">carrier B panel</text>
+        <rect class="b-dash" x="894" y="220" width="126" height="42" rx="7"/><text class="t-sm" x="957" y="246" text-anchor="middle">your carrier</text>
+        <text class="t-sm" x="620" y="294">one registry, one admin frame, one audit trail,</text>
+        <text class="t-sm" x="620" y="314">now for shipping as well as payments</text>
+      </svg>
+    </div>
+  </div>
+  <div class="foot"><span>payment-base pitch</span><span>10</span></div>
+</section>
+
+</div>
+<div id="nav"><button id="prev" aria-label="Previous">←</button><span id="pos"></span><button id="next" aria-label="Next">→</button></div>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var i = 0;
+  document.querySelectorAll('path[marker-end]').forEach(function (p) {
+    var parts = p.getAttribute('d').split(/(?=M)/).filter(function (x) { return x.trim(); });
+    if (parts.length < 2) { return; }
+    parts.forEach(function (d) { var c = p.cloneNode(); c.setAttribute('d', d); p.parentNode.insertBefore(c, p); });
+    p.remove();
+  });
+  function fit() {
+    var s = Math.min(window.innerWidth / 1280, (window.innerHeight - 46) / 720) * 0.98;
+    slides.forEach(function (el) { el.style.transform = 'scale(' + s + ')'; });
+  }
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (el, k) { el.classList.toggle('active', k === i); });
+    document.getElementById('pos').textContent = (i + 1) + ' / ' + slides.length;
+    if (location.hash !== '#' + (i + 1)) { history.replaceState(null, '', '#' + (i + 1)); }
+  }
+  document.getElementById('prev').onclick = function () { show(i - 1); };
+  document.getElementById('next').onclick = function () { show(i + 1); };
+  document.addEventListener('keydown', function (e) {
+    if (['ArrowRight', 'PageDown', ' '].indexOf(e.key) >= 0) { show(i + 1); e.preventDefault(); }
+    if (['ArrowLeft', 'PageUp'].indexOf(e.key) >= 0) { show(i - 1); e.preventDefault(); }
+    if (e.key === 'Home') { show(0); }
+    if (e.key === 'End') { show(slides.length - 1); }
+  });
+  window.addEventListener('resize', fit);
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>
