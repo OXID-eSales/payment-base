@@ -1,0 +1,36 @@
+@startuml payment-customer-scope-architecture
+title payment-customer-scope — components
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+package "Provider module (any)" as Provider {
+  component "Scope supplier\n(provider-defined, opaque string)" as Scope
+  component "Customer resolver\n(provider service)" as Resolver
+}
+
+package "payment-base" as PB {
+  component "PaymentCustomer\n+ provider, scope" as PC
+  ' UC-01
+  component "PaymentCustomerRepositoryInterface\nfindByUserId(user, provider, scope)\nfindPreScoping(user)\nsave()" as Repo
+  ' UC-01
+  component "DoctrinePaymentCustomerRepository" as DRepo
+  ' UC-01
+  component "PaymentCustomerAlreadyExistsException" as Ex
+  ' UC-01: insert race on the unique index
+  database "oe_payments_customer\nUK_USER_PROVIDER_SCOPE\n(OXUSERID, OXPROVIDER, OXSCOPE)" as Table
+  ' UC-01: migration Version20261214120000
+}
+
+Resolver --> Scope : scope of the active shop
+Resolver --> Repo : look up / save
+Repo <|.. DRepo
+DRepo --> Table
+DRepo ..> Ex : unique violation
+Repo --> PC
+
+note bottom of PB
+  payment-base never interprets provider or scope;
+  rows from before this release have provider = '' and scope = '' ("pre-scoping").
+end note
+@enduml

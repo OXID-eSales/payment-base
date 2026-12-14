@@ -1,0 +1,25 @@
+@startuml payment-customer-scope-waterfall
+title payment-customer-scope — build order
+
+|Infrastructure|
+start
+:Smoke RED: scoped lookup absent;
+note right: Blocks: migration, PaymentCustomer
+fork
+  :Migration Version20261214120000 (columns, back-fill '', index swap);
+  note right: Blocks: repository
+fork again
+  |Domain|
+  :PaymentCustomer + provider, scope;
+  note right: Blocks: repository
+end fork
+|Repository|
+:PaymentCustomerRepositoryInterface + DoctrinePaymentCustomerRepository (scoped lookup, pre-scoping lookup, race exception);
+note right: Blocks: tests, release
+|Tests|
+:PHPUnit unit;
+:Integration: repository on a real DB;
+:Data/migration: populated table, re-run;
+:Release (operator-approved tag) → consumers bump their pin;
+stop
+@enduml

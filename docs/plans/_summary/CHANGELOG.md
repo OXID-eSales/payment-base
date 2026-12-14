@@ -1,0 +1,1 @@
+- **[gaad-plan-new]** `payment-customer-scope` v1.0.0 — plan created: 1 UC, 1 sprint, 7 tasks total
