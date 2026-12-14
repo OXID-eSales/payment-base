@@ -43,8 +43,8 @@ abstract class AbstractWebhookProcessor
      *
      * Template Method that orchestrates the webhook processing flow:
      * 1. Parse and validate request (signature verification)
-     * 2. Check idempotency (skip if already processed)
-     * 3. Log webhook received
+     * 2. Answer an event that is not this shop's without claiming it ({@see refusalBeforeClaim()})
+     * 3. Claim the event atomically (skip if already processed; the claim is the "received" log row)
      * 4. Process event (provider-specific routing)
      * 5. Update log status
      *
@@ -65,7 +65,14 @@ abstract class AbstractWebhookProcessor
             return WebhookResult::failure('signature_invalid', 'Webhook signature verification failed');
         }
 
-        // Step 2+3: Atomic claim (replaces TOCTOU-vulnerable existsByEventId + save)
+        // Step 2: an event that is not this shop's is answered without being claimed. The claim is keyed by the
+        // event id across all shops; a shop that claimed another shop's event would leave the owner "Already processed".
+        $refusal = $this->refusalBeforeClaim($event);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+
+        // Step 3: Atomic claim (replaces TOCTOU-vulnerable existsByEventId + save)
         if (!$this->logRepository->claimEvent($event->id, $this->getProviderName(), $event->type)) {
             $this->logger->info('Webhook already processed, skipping', [
                 'eventId' => $event->id,
@@ -109,6 +116,20 @@ abstract class AbstractWebhookProcessor
         ?string $error = null
     ): void {
         $this->logRepository->updateStatus($event->id, $status, $error, $contractId);
+    }
+
+    /**
+     * The answer to a verified event that is not this shop's to handle, given before the event is claimed; null when
+     * it is this shop's.
+     *
+     * The PSP delivers one event to every endpoint of an account: two subshops on one account, or a platform endpoint
+     * that receives every connected account's events. The event id is claimed across all shops, so the refusal must
+     * come before the claim, or the first shop to receive the event consumes it for the shop that owns it. The default
+     * refuses nothing.
+     */
+    protected function refusalBeforeClaim(WebhookEvent $event): ?WebhookResult
+    {
+        return null;
     }
 
     /**
