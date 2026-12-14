@@ -45,6 +45,8 @@ class DoctrinePaymentCustomerRepositoryTest extends TestCase
                 $this->callback(function (array $data) {
                     return $data['OXID'] === 'id_123'
                         && $data['OXUSERID'] === 'user_abc'
+                        && $data['OXPROVIDER'] === ''
+                        && $data['OXSCOPE'] === ''
                         && $data['OXPAYMENTCUSTOMERID'] === 'cus_stripe_xyz'
                         && $data['OXBILLINGAGREEMENT'] === 0;
                 })
@@ -95,7 +97,8 @@ class DoctrinePaymentCustomerRepositoryTest extends TestCase
             ->method('fetchAssociative')
             ->with(
                 $this->stringContains('OXUSERID'),
-                ['userId' => 'user_abc']
+                // Called without provider and scope: the row written before scoping (payment-customer-scope).
+                ['userId' => 'user_abc', 'provider' => '', 'scope' => '']
             )
             ->willReturn([
                 'OXID' => 'id_123',

@@ -206,6 +206,58 @@ class PaymentCustomerTest extends TestCase
         );
     }
 
+    public function testARecordWithoutProviderAndScopeIsPreScoping(): void
+    {
+        $now = new DateTimeImmutable('2026-12-14 10:00:00');
+        $customer = new PaymentCustomer('id_1', 'user_1', $now, $now);
+
+        $this->assertSame('', $customer->getProvider());
+        $this->assertSame('', $customer->getScope());
+        $this->assertTrue($customer->isPreScoping());
+    }
+
+    public function testProviderAndScopeAreCarriedThroughTheArray(): void
+    {
+        $now = new DateTimeImmutable('2026-12-14 10:00:00');
+        $original = new PaymentCustomer('id_1', 'user_1', $now, $now, 'psp', 'merchant_a:live');
+
+        $restored = PaymentCustomer::fromArray($original->toArray());
+
+        $this->assertSame('psp', $restored->getProvider());
+        $this->assertSame('merchant_a:live', $restored->getScope());
+        $this->assertFalse($restored->isPreScoping());
+    }
+
+    public function testAProviderAdoptsAPreScopingRecordOnce(): void
+    {
+        $now = new DateTimeImmutable('2026-12-14 10:00:00');
+        $customer = new PaymentCustomer('id_1', 'user_1', $now, $now);
+
+        $customer->assignScope('psp', 'merchant_a:live');
+
+        $this->assertSame('psp', $customer->getProvider());
+        $this->assertSame('merchant_a:live', $customer->getScope());
+        $this->expectException(\LogicException::class);
+        $customer->assignScope('other', 'merchant_b:live');
+    }
+
+    public function testAnEmptyProviderCannotAdoptARecord(): void
+    {
+        $now = new DateTimeImmutable('2026-12-14 10:00:00');
+        $customer = new PaymentCustomer('id_1', 'user_1', $now, $now);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $customer->assignScope('', 'merchant_a:live');
+    }
+
+    public function testAScopeLongerThanTheColumnIsRefused(): void
+    {
+        $now = new DateTimeImmutable('2026-12-14 10:00:00');
+
+        $this->expectException(\InvalidArgumentException::class);
+        new PaymentCustomer('id_1', 'user_1', $now, $now, 'psp', str_repeat('s', PaymentCustomer::SCOPE_MAX_LENGTH + 1));
+    }
+
     private function createCustomer(): PaymentCustomer
     {
         return new PaymentCustomer(

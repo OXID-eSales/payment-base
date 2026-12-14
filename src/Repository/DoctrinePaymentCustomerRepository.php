@@ -11,6 +11,7 @@ namespace OxidEsales\PaymentBase\Repository;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use OxidEsales\PaymentBase\Contract\PaymentCustomer;
 
 /**
@@ -34,21 +35,39 @@ class DoctrinePaymentCustomerRepository implements PaymentCustomerRepositoryInte
             ['id' => $customer->getId()]
         );
 
-        if ($exists > 0) {
-            $this->connection->update(self::TABLE, $data, ['OXID' => $customer->getId()]);
-            return;
-        }
+        try {
+            if ($exists > 0) {
+                $this->connection->update(self::TABLE, $data, ['OXID' => $customer->getId()]);
+                return;
+            }
 
-        $this->connection->insert(self::TABLE, $data);
+            $this->connection->insert(self::TABLE, $data);
+        } catch (UniqueConstraintViolationException $e) {
+            throw new PaymentCustomerAlreadyExistsException(
+                $customer->getUserId(),
+                $customer->getProvider(),
+                $customer->getScope(),
+                $e
+            );
+        }
     }
 
-    public function findByUserId(string $userId): ?PaymentCustomer
+    public function findByUserId(string $userId, string $provider = '', string $scope = ''): ?PaymentCustomer
     {
-        $sql = 'SELECT * FROM ' . self::TABLE . ' WHERE OXUSERID = :userId';
+        $sql = 'SELECT * FROM ' . self::TABLE
+            . ' WHERE OXUSERID = :userId AND OXPROVIDER = :provider AND OXSCOPE = :scope';
 
-        $data = $this->connection->fetchAssociative($sql, ['userId' => $userId]);
+        $data = $this->connection->fetchAssociative(
+            $sql,
+            ['userId' => $userId, 'provider' => $provider, 'scope' => $scope]
+        );
 
         return $data === false ? null : $this->hydrateRecord($data);
+    }
+
+    public function findPreScoping(string $userId): ?PaymentCustomer
+    {
+        return $this->findByUserId($userId, '', '');
     }
 
     /**
@@ -59,6 +78,8 @@ class DoctrinePaymentCustomerRepository implements PaymentCustomerRepositoryInte
         return [
             'OXID' => $customer->getId(),
             'OXUSERID' => $customer->getUserId(),
+            'OXPROVIDER' => $customer->getProvider(),
+            'OXSCOPE' => $customer->getScope(),
             'OXPAYMENTCUSTOMERID' => $customer->getPaymentCustomerId(),
             'OXDEFAULTPAYMENTMETHOD' => $customer->getDefaultPaymentMethod(),
             'OXSAVEDPAYMENTMETHODS' => $customer->getSavedPaymentMethods(),
@@ -83,7 +104,10 @@ class DoctrinePaymentCustomerRepository implements PaymentCustomerRepositoryInte
         /** @phpstan-ignore-next-line */
         $updatedAt = new DateTimeImmutable(is_string($data['OXUPDATED']) ? $data['OXUPDATED'] : 'now');
 
-        $record = new PaymentCustomer($id, $userId, $createdAt, $updatedAt);
+        $provider = isset($data['OXPROVIDER']) && is_string($data['OXPROVIDER']) ? $data['OXPROVIDER'] : '';
+        $scope = isset($data['OXSCOPE']) && is_string($data['OXSCOPE']) ? $data['OXSCOPE'] : '';
+
+        $record = new PaymentCustomer($id, $userId, $createdAt, $updatedAt, $provider, $scope);
 
         if (isset($data['OXPAYMENTCUSTOMERID']) && is_string($data['OXPAYMENTCUSTOMERID'])) {
             $record->setPaymentCustomerId($data['OXPAYMENTCUSTOMERID']);

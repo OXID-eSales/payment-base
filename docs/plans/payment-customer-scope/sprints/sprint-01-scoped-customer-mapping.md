@@ -42,7 +42,7 @@ Context:   docs/plans/payment-customer-scope/use-cases/UC-01-scoped-customer-map
            src/Repository/DoctrinePaymentCustomerRepository.php
 Files:     src/Repository/PaymentCustomerRepositoryInterface.php
            src/Repository/DoctrinePaymentCustomerRepository.php
-           src/Repository/Exception/PaymentCustomerAlreadyExistsException.php
+           src/Repository/PaymentCustomerAlreadyExistsException.php
 Depends:   TASK-001, TASK-002
 Estimate:  human=2h | ai=20m
 Done when: `phpunit tests/Unit/Repository/DoctrinePaymentCustomerRepositoryScopeTest.php` GREEN — `findByUserId(user, provider, scope)` filters on all three, `findPreScoping(user)` returns only the `''`/`''` row, a unique violation on insert becomes `PaymentCustomerAlreadyExistsException` (UC-01 AC-03, AC-04, AC-05).
@@ -74,6 +74,18 @@ Files:     tests/Integration/Migration/PaymentCustomerScopeMigrationTest.php
 Depends:   TASK-T03
 Estimate:  human=1h | ai=12m
 Done when: `phpunit -c tests/phpunit-integration.xml --filter PaymentCustomerScopeMigrationTest` GREEN — rows written before the update end with `OXPROVIDER=''`, `OXSCOPE=''`, customer ids unchanged; a second `up()` is a no-op; the migration contains no HTTP client and no per-row loop (UC-01 AC-01, AC-02, AC-06).
+
+## Execution notes (2026-12-14)
+
+- `findByUserId()` takes `provider`/`scope` with `''` defaults (not required parameters): a consumer still on the old
+  call reads and writes pre-scoping rows exactly as before the update (operator rule: lightest possible transition).
+- The exception lives next to the repository's other exceptions (`src/Repository/`), not in an `Exception/` subfolder.
+- `tests/PhpStan/dead-code-baseline-consumer-api.neon`: `findPreScoping` (interface + Doctrine), `assignScope`,
+  `isPreScoping` baselined as consumer API (first consumer: stripe-wallet `stripe-saved-cards`).
+- Local environment limits: the shop runs DBAL 2.13 and another OXID core than the module CI, so the full unit suite
+  fatals in an unrelated test and six `*ClaimTest` cases error identically on `b-7.4.x`; the touched directories were
+  compared against that baseline instead. The dead-code gate cannot run locally (bootstrap stubs clash with the shop
+  core) — the baseline entries are by analysis.
 
 ## Sprint estimate summary
 

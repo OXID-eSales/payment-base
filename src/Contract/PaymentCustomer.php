@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace OxidEsales\PaymentBase\Contract;
 
 use DateTimeImmutable;
+use InvalidArgumentException;
+use LogicException;
 use OxidEsales\PaymentBase\Model\AbstractModel;
 use OxidEsales\PaymentBase\Model\ModelInterface;
 
@@ -17,11 +19,20 @@ use OxidEsales\PaymentBase\Model\ModelInterface;
  * Payment customer entity for provider customer ID mapping.
  *
  * Maps to `oe_payments_customer` table.
- * Links OXID user to payment provider customer (e.g. Stripe cus_xxx).
+ * Links an OXID user to the customer id a payment provider keeps for that user.
+ *
+ * payment-customer-scope: a mapping belongs to one provider and one provider-supplied scope (where the provider's
+ * customer id is valid, e.g. a merchant account and mode). payment-base stores both without interpreting them.
+ * A record with provider '' and scope '' was written before scoping ("pre-scoping"); its provider adopts it once.
  */
 class PaymentCustomer extends AbstractModel implements ModelInterface
 {
+    public const PROVIDER_MAX_LENGTH = 32;
+    public const SCOPE_MAX_LENGTH = 128;
+
     private string $userId;
+    private string $provider;
+    private string $scope;
     private ?string $paymentCustomerId;
     private ?string $defaultPaymentMethod;
     private ?string $savedPaymentMethods;
@@ -34,10 +45,15 @@ class PaymentCustomer extends AbstractModel implements ModelInterface
         string $id,
         string $userId,
         DateTimeImmutable $createdAt,
-        DateTimeImmutable $updatedAt
+        DateTimeImmutable $updatedAt,
+        string $provider = '',
+        string $scope = ''
     ) {
+        self::assertFits($provider, $scope);
         $this->id = $id;
         $this->userId = $userId;
+        $this->provider = $provider;
+        $this->scope = $scope;
         $this->paymentCustomerId = null;
         $this->defaultPaymentMethod = null;
         $this->savedPaymentMethods = null;
@@ -56,6 +72,40 @@ class PaymentCustomer extends AbstractModel implements ModelInterface
     public function getUserId(): string
     {
         return $this->userId;
+    }
+
+    public function getProvider(): string
+    {
+        return $this->provider;
+    }
+
+    public function getScope(): string
+    {
+        return $this->scope;
+    }
+
+    /**
+     * Written before scoping: no provider, no scope.
+     */
+    public function isPreScoping(): bool
+    {
+        return $this->provider === '' && $this->scope === '';
+    }
+
+    /**
+     * A provider adopts a pre-scoping record once; a scoped record never changes owner.
+     */
+    public function assignScope(string $provider, string $scope): void
+    {
+        if (!$this->isPreScoping()) {
+            throw new LogicException('Only a pre-scoping payment customer can be assigned a provider and scope');
+        }
+        if ($provider === '') {
+            throw new InvalidArgumentException('A payment customer is assigned to a provider, not to an empty one');
+        }
+        self::assertFits($provider, $scope);
+        $this->provider = $provider;
+        $this->scope = $scope;
     }
 
     public function getPaymentCustomerId(): ?string
@@ -131,6 +181,8 @@ class PaymentCustomer extends AbstractModel implements ModelInterface
         return [
             'id' => $this->id,
             'userId' => $this->userId,
+            'provider' => $this->provider,
+            'scope' => $this->scope,
             'paymentCustomerId' => $this->paymentCustomerId,
             'defaultPaymentMethod' => $this->defaultPaymentMethod,
             'savedPaymentMethods' => $this->savedPaymentMethods,
@@ -155,7 +207,9 @@ class PaymentCustomer extends AbstractModel implements ModelInterface
             /** @phpstan-ignore-next-line */
             new DateTimeImmutable($data['createdAt']),
             /** @phpstan-ignore-next-line */
-            new DateTimeImmutable($data['updatedAt'])
+            new DateTimeImmutable($data['updatedAt']),
+            isset($data['provider']) && is_string($data['provider']) ? $data['provider'] : '',
+            isset($data['scope']) && is_string($data['scope']) ? $data['scope'] : ''
         );
 
         if (isset($data['paymentCustomerId']) && is_string($data['paymentCustomerId'])) {
@@ -179,5 +233,15 @@ class PaymentCustomer extends AbstractModel implements ModelInterface
         }
 
         return $record;
+    }
+
+    private static function assertFits(string $provider, string $scope): void
+    {
+        if (strlen($provider) > self::PROVIDER_MAX_LENGTH) {
+            throw new InvalidArgumentException('Payment customer provider is longer than ' . self::PROVIDER_MAX_LENGTH);
+        }
+        if (strlen($scope) > self::SCOPE_MAX_LENGTH) {
+            throw new InvalidArgumentException('Payment customer scope is longer than ' . self::SCOPE_MAX_LENGTH);
+        }
     }
 }
