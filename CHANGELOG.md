@@ -3,7 +3,7 @@
 All notable changes to this module are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions adhere to [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [v1.8.0-rc4 - 2026-12-15]
 
 ### Changed (payment-customer-scope: the provider customer mapping is scoped)
 - **`oe_payments_customer` is keyed by (user, provider, scope), not by the user alone** (migration
