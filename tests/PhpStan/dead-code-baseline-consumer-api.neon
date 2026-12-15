@@ -897,6 +897,16 @@ parameters:
             count: 1
             path: ../../src/Contract/PaymentCustomer.php
         -
+            message: '#^Unused\ OxidEsales\\PaymentBase\\Contract\\PaymentCustomer::assignScope$#'
+            identifier: shipmonk.deadMethod
+            count: 1
+            path: ../../src/Contract/PaymentCustomer.php
+        -
+            message: '#^Unused\ OxidEsales\\PaymentBase\\Contract\\PaymentCustomer::isPreScoping$#'
+            identifier: shipmonk.deadMethod
+            count: 1
+            path: ../../src/Contract/PaymentCustomer.php
+        -
             message: '#^Unused\ OxidEsales\\PaymentBase\\Contract\\PaymentCustomer::toArray$#'
             identifier: shipmonk.deadMethod
             count: 1
@@ -1222,6 +1232,11 @@ parameters:
             count: 1
             path: ../../src/Repository/DoctrinePaymentCustomerRepository.php
         -
+            message: '#^Unused\ OxidEsales\\PaymentBase\\Repository\\DoctrinePaymentCustomerRepository::findPreScoping$#'
+            identifier: shipmonk.deadMethod
+            count: 1
+            path: ../../src/Repository/DoctrinePaymentCustomerRepository.php
+        -
             message: '#^Unused\ OxidEsales\\PaymentBase\\Repository\\DoctrinePaymentCustomerRepository::save$#'
             identifier: shipmonk.deadMethod
             count: 1
@@ -1248,6 +1263,11 @@ parameters:
             path: ../../src/Repository/IdempotencyRepositoryInterface.php
         -
             message: '#^Unused\ OxidEsales\\PaymentBase\\Repository\\PaymentCustomerRepositoryInterface::findByUserId$#'
+            identifier: shipmonk.deadMethod
+            count: 1
+            path: ../../src/Repository/PaymentCustomerRepositoryInterface.php
+        -
+            message: '#^Unused\ OxidEsales\\PaymentBase\\Repository\\PaymentCustomerRepositoryInterface::findPreScoping$#'
             identifier: shipmonk.deadMethod
             count: 1
             path: ../../src/Repository/PaymentCustomerRepositoryInterface.php

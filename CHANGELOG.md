@@ -5,6 +5,22 @@ All notable changes to this module are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed (payment-customer-scope: the provider customer mapping is scoped)
+- **`oe_payments_customer` is keyed by (user, provider, scope), not by the user alone** (migration
+  `Version20261214120000`). The provider module supplies the scope - where its customer id is valid, e.g. a merchant
+  account and live/test mode; payment-base stores it and never interprets it. A provider whose customer ids depend on
+  the account or the mode no longer overwrites (and loses) the customer of another scope, and two providers no longer
+  share one row.
+  - `PaymentCustomer`: optional `provider` + `scope` constructor arguments, `getProvider()`, `getScope()`,
+    `isPreScoping()`, `assignScope()` (once, on a row written before scoping).
+  - `PaymentCustomerRepositoryInterface::findByUserId(string $userId, string $provider = '', string $scope = '')`,
+    `findPreScoping(string $userId)`; `save()` raises `Repository\PaymentCustomerAlreadyExistsException` for a second
+    row of the same user, provider and scope (the loser of a race re-reads the winner).
+  - **After the update nothing changes for a running shop:** existing rows get provider `''` and scope `''` and stay
+    readable exactly as before (a caller that passes no provider/scope sees the same row); a provider adopts its row
+    lazily on the user's next use. The migration adds two defaulted columns and swaps one unique index - no provider
+    call, no per-row loop, re-runnable.
+
 ### Added (sprint 01 of 2026-12-03: an order from one free-text line)
 - **`Checkout\FreeText\FreeTextOrderServiceInterface::open(FreeTextOrderRequest): FreeTextOrderResult`: an order and its
   payment contract from one free-text line, outside the checkout.** First consumer: paypal-payment's merchant-initiated

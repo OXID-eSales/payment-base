@@ -26,3 +26,4 @@
 /tests              export-ignore
 /phpunit.xml        export-ignore
 /phpstan.neon       export-ignore
+/docs/plans         export-ignore
