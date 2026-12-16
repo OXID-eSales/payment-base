@@ -99,7 +99,7 @@ All notable changes to this module are documented here. Format follows
   (the shop always gives a price object; the two PHPStan suppressions are gone).
 
 ### Fixed
-- **One checkout, one order — also across sessions (MOL-39 / OPC-385, sprint 143 AW; claim by Bartosz Sosnowski).**
+- **One checkout, one order — also across sessions (MOL-39 / OPC-385, sprint 143 AW).**
   Parallel `placeOrder` requests from different sessions of one customer each passed the draft check and each created
   an order (1 OK + N NOT_FINISHED, stock taken). `EarlyOrderCreationHandler` now claims the order creation before it
   creates the order: one unique row in `oe_payments_idempotency` per contract and row version
