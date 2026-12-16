@@ -3,6 +3,15 @@
 All notable changes to this module are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions adhere to [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added (webhooks: refusal before the claim)
+- **`Webhook\AbstractWebhookProcessor::refusalBeforeClaim(WebhookEvent): ?WebhookResult`.** A provider answers a
+  verified event that is not this shop's without claiming it. The claim (`oe_payments_webhook_log.OXEVENTID`) is keyed
+  by the event id across all shops, while a PSP delivers one event to every endpoint of an account (subshops sharing an
+  account, a platform endpoint); a shop that claimed another shop's event left the owner shop "Already processed".
+  The default refuses nothing - no change for a provider that does not override it.
+
 ## [v1.8.0-rc4 - 2026-12-15]
 
 ### Changed (payment-customer-scope: the provider customer mapping is scoped)

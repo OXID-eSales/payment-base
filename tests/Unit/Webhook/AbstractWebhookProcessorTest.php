@@ -141,6 +141,33 @@ class AbstractWebhookProcessorTest extends TestCase
         $this->assertSame('Webhook signature verification failed', $result->error);
     }
 
+    public function testAnEventRefusedBeforeTheClaimIsAnsweredWithoutClaimingOrProcessingIt(): void
+    {
+        $event = new WebhookEvent('evt_other_shop', 'payment_intent.succeeded', ['object' => ['id' => 'pi_1']], time());
+        $refusal = WebhookResult::success('ignored_foreign_shop');
+
+        $this->logRepository->expects($this->never())->method('claimEvent');
+        $this->logRepository->expects($this->never())->method('updateStatus');
+
+        $processor = $this->createTestProcessorRefusingBeforeClaim($event, $refusal);
+
+        self::assertSame($refusal, $processor->process($this->request()));
+        self::assertFalse($processor->processed);
+    }
+
+    public function testAnEventNotRefusedBeforeTheClaimIsClaimedAndProcessed(): void
+    {
+        $event = new WebhookEvent('evt_own_shop', 'payment_intent.succeeded', ['object' => ['id' => 'pi_1']], time());
+
+        $this->logRepository->expects($this->once())->method('claimEvent')
+            ->with('evt_own_shop', 'test_provider', 'payment_intent.succeeded')->willReturn(true);
+
+        $processor = $this->createTestProcessorRefusingBeforeClaim($event, null);
+
+        self::assertSame('fulfilled', $processor->process($this->request())->action);
+        self::assertTrue($processor->processed);
+    }
+
     public function testProcessClaimsEventAtomically(): void
     {
         // Arrange
@@ -385,6 +412,67 @@ class AbstractWebhookProcessorTest extends TestCase
 
         // Act
         $processor->process($request);
+    }
+
+    private function request(): WebhookRequest
+    {
+        return new WebhookRequest(
+            payload: '{"id":"evt_1"}',
+            signature: 'valid_signature',
+            remoteIp: '127.0.0.1',
+            receivedAt: new DateTimeImmutable()
+        );
+    }
+
+    /**
+     * A processor whose pre-claim refusal is the given result (null: not refused); records whether processEvent ran.
+     */
+    private function createTestProcessorRefusingBeforeClaim(WebhookEvent $event, ?WebhookResult $refusal): AbstractWebhookProcessor
+    {
+        return new class (
+            $this->logRepository,
+            $this->logger,
+            $event,
+            $refusal
+        ) extends AbstractWebhookProcessor {
+            public bool $processed = false;
+
+            public function __construct(
+                WebhookLogRepositoryInterface $logRepository,
+                LoggerInterface $logger,
+                private readonly WebhookEvent $testEvent,
+                private readonly ?WebhookResult $refusal
+            ) {
+                parent::__construct($logRepository, $logger, new ThrowableSummary([]));
+            }
+
+            protected function getProviderName(): string
+            {
+                return 'test_provider';
+            }
+
+            protected function parseAndValidateRequest(WebhookRequest $request): WebhookEvent
+            {
+                return $this->testEvent;
+            }
+
+            protected function refusalBeforeClaim(WebhookEvent $event): ?WebhookResult
+            {
+                return $this->refusal;
+            }
+
+            protected function processEvent(WebhookEvent $event): WebhookResult
+            {
+                $this->processed = true;
+
+                return WebhookResult::success('fulfilled');
+            }
+
+            protected function getContractIdFromResult(WebhookResult $result): ?string
+            {
+                return null;
+            }
+        };
     }
 
     /**
