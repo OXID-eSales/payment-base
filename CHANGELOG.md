@@ -3,7 +3,7 @@
 All notable changes to this module are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions adhere to [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [v1.8.0-rc5 - 2026-12-16]
 
 ### Added (webhooks: refusal before the claim)
 - **`Webhook\AbstractWebhookProcessor::refusalBeforeClaim(WebhookEvent): ?WebhookResult`.** A provider answers a
