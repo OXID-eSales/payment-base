@@ -726,6 +726,48 @@ final class OxidShopOrderServiceTest extends TestCase
         self::assertSame(['claim:ub-1', 'release:ub-1'], $guard->calls);
     }
 
+    /**
+     * STRP-188: the order is written for the basket's user, the request names the contract's user. When a shopper
+     * switched (guest A -> guest B) and the session's basket still carried A, B's early order was written for A.
+     * Two users disagreeing must refuse the order instead of writing it for the wrong one.
+     */
+    public function testCreateOrder_WhenTheBasketUserIsNotTheRequestUser_RefusesAndSavesNothing(): void
+    {
+        $order = new ScriptedOrder(Order::ORDER_STATE_OK);
+        $service = new TestableOrderService($order);
+
+        try {
+            $service->createOrder($this->requestOf('user-2'));
+            self::fail('an order must never be written for another user than the one it is requested for');
+        } catch (ShopOrderException $e) {
+            self::assertSame('order_user_mismatch', $e->getErrorCode());
+            self::assertSame('user-2', $e->getContext()['user_id']);
+            self::assertSame('user-1', $e->getContext()['basket_user_id']);
+        }
+
+        self::assertSame(0, $order->saves);
+    }
+
+    public function testCreateOrder_WhenTheRequestNamesNoUser_TheBasketUserStands(): void
+    {
+        $order = new ScriptedOrder(Order::ORDER_STATE_OK);
+        $service = new TestableOrderService($order);
+
+        $response = $service->createOrder($this->requestOf(''));
+
+        self::assertSame('user-1', $response->userId);
+    }
+
+    private function requestOf(string $userId): CreateOrderRequest
+    {
+        return new CreateOrderRequest(
+            sessionId: 'sess-1',
+            userId: $userId,
+            paymentId: 'oe_payments_mollie',
+            initialStatus: 'NOT_FINISHED',
+        );
+    }
+
     private function requestFor(string $contractId): CreateOrderRequest
     {
         return new CreateOrderRequest(

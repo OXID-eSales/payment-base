@@ -3,6 +3,15 @@
 All notable changes to this module are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions adhere to [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed (STRP-188: an order is never written for another user)
+- **`Adapter\OxidShopOrderService` refuses an order whose basket user is not the user it is requested for**
+  (`ShopOrderException` `order_user_mismatch`, nothing saved). `finalizeOrder()` writes the order for the basket's
+  user while the request names the contract's user; when a shopper switched accounts and the session's basket still
+  carried the previous one, the early order was written for the previous shopper. A request without a user id is
+  unchanged.
+
 ## [v1.8.0-rc5 - 2026-12-16]
 
 ### Added (webhooks: refusal before the claim)

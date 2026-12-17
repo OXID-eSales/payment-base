@@ -512,7 +512,30 @@ class OxidShopOrderService implements ShopOrderServiceInterface, ShopOrderRewrit
             );
         }
 
+        $this->refuseAnotherUsersOrder($request, $user);
+
         return [$basket, $user];
+    }
+
+    /**
+     * STRP-188: finalizeOrder() writes the order for the BASKET's user, the request names the user it is for (the
+     * contract's). When the two disagree - a shopper switched to another account and the basket still carried the
+     * previous one - the order would belong to someone who did not place it. No order is better than that one.
+     *
+     * @throws ShopOrderException
+     */
+    private function refuseAnotherUsersOrder(CreateOrderRequest $request, User $user): void
+    {
+        $basketUserId = (string) $user->getId();
+        if ($request->userId === '' || $request->userId === $basketUserId) {
+            return;
+        }
+
+        throw new ShopOrderException(
+            message: 'The basket belongs to another user than the order is requested for',
+            errorCode: 'order_user_mismatch',
+            context: ['user_id' => $request->userId, 'basket_user_id' => $basketUserId]
+        );
     }
 
     /**
