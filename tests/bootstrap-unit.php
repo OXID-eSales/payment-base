@@ -72,6 +72,7 @@ if (!class_exists(\OxidEsales\Eshop\Application\Model\OrderArticle::class, false
         . 'class OrderArticle { '
         . '  public function getId() { return null; } '
         . '  public function updateArticleStock($addAmount, $allowNegativeStock = false) {} '
+        . '  public function isBundle() { return false; } '
         . '}'
     );
 }
@@ -94,6 +95,11 @@ if (!class_exists(\OxidEsales\Eshop\Application\Model\Basket::class, false)) {
         . '  public function setPayment($sPaymentId = null) {} '
         . '  public function setShipping($sShippingSetId = null) {} '
         . '  public function calculateBasket($blForceUpdate = false) {} '
+        // OPC-171 (2026-12-23) — the thank-you page rebuilds the basket from the order's articles.
+        . '  public function addOrderArticleToBasket($oOrderArticle) { return null; } '
+        . '  public function setOrderId($sId) {} '
+        . '  public function getContents() { return []; } '
+        . '  public function getOrderId() { return null; } '
         . '}'
     );
 }
@@ -239,7 +245,13 @@ if (!class_exists(\OxidEsales\PaymentBase\Eshop\Application\Controller\ThankYouC
     eval(
         'namespace OxidEsales\\PaymentBase\\Eshop\\Application\\Controller; '
         . 'class ThankYouController_parent { '
+        // OPC-171 (2026-12-23) — the basket/order core's init() leaves behind, for the restore-from-order test.
+        . '  protected $_oBasket = null; '
+        . '  public function init() {} '
         . '  public function render() { return ""; } '
+        . '  public function getBasket() { return $this->_oBasket; } '
+        . '  public function getOrder() { return null; } '
+        . '  public function getAlsoBoughtTheseProducts() { return "core"; } '
         . '}'
     );
 }
