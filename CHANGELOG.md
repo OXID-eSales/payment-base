@@ -3,6 +3,17 @@
 All notable changes to this module are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions adhere to [SemVer](https://semver.org/).
 
+## [v1.8.0-rc7 - 2026-12-23]
+
+### Fixed (OPC-171: confirmation after a session that ended during payment)
+- **The thank-you page rebuilds an emptied basket from the confirmed order.** When the shop session ended while the
+  shopper paid (measured: Stripe sheet mounted, session expired, payment completed, order OK), the return leg accepted
+  the return on its contract token and wrote `sess_challenge` into the fresh session, but core's
+  `ThankYouController::render()` sends a page without basket products to the start page, so the shopper who paid saw
+  the home page. `Eshop\Application\Controller\ThankYouController::init()` now rebuilds the basket from the order
+  core identified (bundle order articles are skipped, because core's `addOrderArticleToBasket()` deletes them), and
+  `getAlsoBoughtTheseProducts()` loads the real article for a rebuilt basket. The normal path is unchanged.
+
 ## [v1.8.0-rc6 - 2026-12-17]
 
 ### Added (STRP-188: order user check)
