@@ -3,6 +3,13 @@
 All notable changes to this module are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions adhere to [SemVer](https://semver.org/).
 
+## [v1.8.0-rc8 - 2026-12-23]
+
+### Changed (release hygiene)
+- **`metadata.php` carries the tag's version** (`1.8.0-rc8`). From v1.8.0-rc1 to rc7 it said `1.8.0`, so the admin and
+  every version reader showed `1.8.0` whatever rc was installed. From now on the metadata version is bumped together with
+  the tag. No code change.
+
 ## [v1.8.0-rc7 - 2026-12-23]
 
 ### Fixed (OPC-171: confirmation after a session that ended during payment)
